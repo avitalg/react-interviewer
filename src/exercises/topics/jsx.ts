@@ -306,4 +306,99 @@ export default function App() {
       { id: "two-ratings", requirementId: "usage", label: "App renders two ratings", kind: "static", rule: { rule: "usesComponent", name: "StarRating", min: 2 } },
     ],
   },
+  {
+    id: "jsx-error-boundary",
+    topic: "jsx",
+    title: "Error boundary",
+    difficulty: "Medium",
+    solutionExplanation: `Error boundaries are class components: \`getDerivedStateFromError\` flips a flag, then \`render\` shows a fallback instead of the child that threw. They only catch errors during render (and lifecycle methods) — not in event handlers or async callbacks.`,
+    description: `When a child throws while rendering, React unmounts the whole tree unless an **error boundary** catches it.
+
+Wrap only the exploding child so a sibling can keep showing.`,
+    requirements: [
+      { id: "boundary", text: "Export a class `ErrorBoundary` with `static getDerivedStateFromError` that renders `Something went wrong` after a child throws." },
+      { id: "wrap", text: "`App` wraps `<Bomb />` in `<ErrorBoundary>`. **Boom** sets state that makes `Bomb` throw while rendering." },
+      { id: "sibling", text: "A sibling `Still here` stays visible — the boundary is around `Bomb` only." },
+    ],
+    starterCode: `import { useState } from 'react';
+
+function Bomb() {
+  const [explode, setExplode] = useState(false);
+  if (explode) throw new Error('Boom');
+  return <button onClick={() => setExplode(true)}>Boom</button>;
+}
+
+export default function App() {
+  return (
+    <div>
+      <p>Still here</p>
+      <Bomb />
+    </div>
+  );
+}
+`,
+    referenceSolution: `import { Component, useState } from 'react';
+
+export class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) return <p>Something went wrong</p>;
+    return this.props.children;
+  }
+}
+
+function Bomb() {
+  const [explode, setExplode] = useState(false);
+  if (explode) throw new Error('Boom');
+  return <button onClick={() => setExplode(true)}>Boom</button>;
+}
+
+export default function App() {
+  return (
+    <div>
+      <p>Still here</p>
+      <ErrorBoundary>
+        <Bomb />
+      </ErrorBoundary>
+    </div>
+  );
+}
+`,
+    checks: [
+      { id: "defines", requirementId: "boundary", label: "Defines an ErrorBoundary class", kind: "static", rule: { rule: "definesComponent", name: "ErrorBoundary" } },
+      { id: "wraps", requirementId: "wrap", label: "Renders <ErrorBoundary>", kind: "static", rule: { rule: "usesComponent", name: "ErrorBoundary" } },
+      {
+        id: "fallback",
+        requirementId: "boundary",
+        label: "Shows a fallback after Boom",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          t.assert(t.screen.queryByRole("button", { name: "Boom" }), "Render a Boom button.");
+          await t.click(t.screen.getByRole("button", { name: "Boom" }));
+          t.assert(t.screen.queryByText("Something went wrong"), 'Show "Something went wrong" after the child throws.');
+        },
+      },
+      {
+        id: "sibling",
+        requirementId: "sibling",
+        label: "Still here survives the throw",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.click(t.screen.getByRole("button", { name: "Boom" }));
+          t.assert(t.screen.queryByText("Still here"), '"Still here" should stay visible because the boundary only wraps Bomb.');
+          t.assert(t.screen.queryByText("Something went wrong"), 'Show "Something went wrong" in the boundary fallback.');
+        },
+      },
+    ],
+  },
 ];

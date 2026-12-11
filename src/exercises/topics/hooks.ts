@@ -828,4 +828,224 @@ export default function App() {
       { id: "has-cleanup", requirementId: "cleanup", label: "The effect returns a cleanup", kind: "static", rule: { rule: "effectHasCleanup" } },
     ],
   },
+  {
+    id: "hooks-use-window-size",
+    topic: "hooks",
+    title: "useWindowSize",
+    difficulty: "Easy",
+    solutionExplanation: `Read \`window.innerWidth\` / \`innerHeight\` into state, subscribe to \`resize\`, and remove the listener in the effect cleanup. Reading the window once during \`useState\` is fine for the initial value; the listener keeps it current.`,
+    description: `Write \`useWindowSize()\` so a component can render the viewport size and stay in sync when the window is resized.`,
+    requirements: [
+      { id: "hook", text: "Export `useWindowSize()` returning `{ width, height }` from `window.innerWidth` / `innerHeight`." },
+      { id: "resize", text: "Update on `resize` and remove the listener on unmount." },
+      { id: "app", text: "`App` shows `WxH` in `data-testid=\"size\"`." },
+    ],
+    starterCode: `export function useWindowSize() {
+  return { width: window.innerWidth, height: window.innerHeight };
+}
+
+export default function App() {
+  const { width, height } = useWindowSize();
+  return <p data-testid="size">{width}x{height}</p>;
+}
+`,
+    referenceSolution: `import { useEffect, useState } from 'react';
+
+export function useWindowSize() {
+  const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight });
+
+  useEffect(() => {
+    const onResize = () => setSize({ width: window.innerWidth, height: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  return size;
+}
+
+export default function App() {
+  const { width, height } = useWindowSize();
+  return <p data-testid="size">{width}x{height}</p>;
+}
+`,
+    checks: [
+      {
+        id: "hook",
+        requirementId: "hook",
+        label: "Matches the current window size",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.assert(typeof t.exports.useWindowSize === "function", "Export a `useWindowSize` hook.");
+          const hook = await t.renderHook<{ width: number; height: number }>(() => t.exports.useWindowSize());
+          t.expect(hook.result.current.width, "width").toBe(t.window.innerWidth);
+          t.expect(hook.result.current.height, "height").toBe(t.window.innerHeight);
+        },
+      },
+      {
+        id: "resize",
+        requirementId: "resize",
+        label: "Updates on resize",
+        kind: "runtime",
+        async run(t: TestApi) {
+          const hook = await t.renderHook<{ width: number; height: number }>(() => t.exports.useWindowSize());
+          Object.defineProperty(t.window, "innerWidth", { configurable: true, value: 900 });
+          Object.defineProperty(t.window, "innerHeight", { configurable: true, value: 500 });
+          await t.act(() => {
+            const { Event } = t.window as unknown as typeof globalThis;
+            t.window.dispatchEvent(new Event("resize"));
+          });
+          t.expect(hook.result.current.width, "width after resize").toBe(900);
+          t.expect(hook.result.current.height, "height after resize").toBe(500);
+        },
+      },
+      {
+        id: "app",
+        requirementId: "app",
+        label: "App shows WxH",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          t.expect(t.screen.getByTestId("size").textContent?.trim(), "Size label").toBe(`${t.window.innerWidth}x${t.window.innerHeight}`);
+        },
+      },
+      { id: "has-cleanup", requirementId: "resize", label: "The resize listener is cleaned up", kind: "static", rule: { rule: "effectHasCleanup" } },
+    ],
+  },
+  {
+    id: "hooks-use-interval",
+    topic: "hooks",
+    title: "useInterval",
+    difficulty: "Medium",
+    solutionExplanation: `Keep the latest callback in a ref so the interval doesn't restart every render. The effect depends only on \`delay\`: \`null\` pauses, and cleanup clears the timer. That's the usual interview solution for "interval + fresh closure."`,
+    description: `Write \`useInterval(callback, delay)\` — a declarative interval. \`delay === null\` pauses. The latest callback should run without resetting the timer.`,
+    requirements: [
+      { id: "tick", text: "Export `useInterval(callback, delay)`. It calls `callback` every `delay` ms." },
+      { id: "pause", text: "`delay === null` pauses. `App` ticks every 1s into `data-testid=\"ticks\"`; **Pause** passes `null`." },
+      { id: "fresh", text: "A new callback is used on the next tick without resetting the interval (keep it in a ref)." },
+      { id: "cleanup", text: "Clear the interval on unmount and when `delay` changes." },
+    ],
+    starterCode: `import { useEffect, useState } from 'react';
+
+export function useInterval(callback, delay) {
+  useEffect(() => {
+    const id = setInterval(callback, delay);
+    return () => clearInterval(id);
+  }, [callback, delay]);
+}
+
+export default function App() {
+  const [ticks, setTicks] = useState(0);
+  useInterval(() => setTicks((n) => n + 1), 1000);
+
+  return (
+    <div>
+      <p data-testid="ticks">{ticks}</p>
+      <button>Pause</button>
+    </div>
+  );
+}
+`,
+    referenceSolution: `import { useEffect, useRef, useState } from 'react';
+
+export function useInterval(callback, delay) {
+  const saved = useRef(callback);
+  useEffect(() => {
+    saved.current = callback;
+  }, [callback]);
+
+  useEffect(() => {
+    if (delay === null) return undefined;
+    const id = setInterval(() => saved.current(), delay);
+    return () => clearInterval(id);
+  }, [delay]);
+}
+
+export default function App() {
+  const [ticks, setTicks] = useState(0);
+  const [delay, setDelay] = useState(1000);
+  useInterval(() => setTicks((n) => n + 1), delay);
+
+  return (
+    <div>
+      <p data-testid="ticks">{ticks}</p>
+      <button onClick={() => setDelay(null)}>Pause</button>
+    </div>
+  );
+}
+`,
+    checks: [
+      {
+        id: "tick",
+        requirementId: "tick",
+        label: "Ticks every delay ms",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.assert(typeof t.exports.useInterval === "function", "Export a `useInterval` hook.");
+          t.useFakeTimers();
+          await t.render();
+          t.expect(t.screen.getByTestId("ticks").textContent?.trim(), "Initial ticks").toBe("0");
+          await t.advanceTimers(3000);
+          t.expect(t.screen.getByTestId("ticks").textContent?.trim(), "Ticks after 3 seconds").toBe("3");
+        },
+      },
+      {
+        id: "pause",
+        requirementId: "pause",
+        label: "Pause stops the ticks",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.useFakeTimers();
+          await t.render();
+          await t.advanceTimers(3000);
+          await t.click(t.screen.getByRole("button", { name: "Pause" }));
+          await t.advanceTimers(3000);
+          t.expect(t.screen.getByTestId("ticks").textContent?.trim(), "Ticks after Pause").toBe("3");
+        },
+      },
+      {
+        id: "fresh",
+        requirementId: "fresh",
+        label: "Latest callback runs without resetting the timer",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.assert(typeof t.exports.useInterval === "function", "Export a `useInterval` hook.");
+          t.useFakeTimers();
+          let value = 0;
+          const hook = await t.renderHook(
+            (props) => {
+              const p = props as { cb: () => void; delay: number | null };
+              t.exports.useInterval(p.cb, p.delay);
+            },
+            { cb: () => { value = 1; }, delay: 1000 },
+          );
+          await t.advanceTimers(500);
+          await hook.rerender({ cb: () => { value = 2; }, delay: 1000 });
+          await t.advanceTimers(500);
+          t.expect(value, "Value after 1000ms total (callback changed at 500ms)").toBe(2);
+        },
+      },
+      {
+        id: "cleanup",
+        requirementId: "cleanup",
+        label: "No interval survives Pause or unmount",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.useFakeTimers();
+          await t.render();
+          await t.click(t.screen.getByRole("button", { name: "Pause" }));
+          t.expect(t.pendingTimers(), "Timers still scheduled after Pause").toBe(0);
+          const hook = await t.renderHook(
+            (props) => {
+              const p = props as { cb: () => void; delay: number | null };
+              t.exports.useInterval(p.cb, p.delay);
+            },
+            { cb: () => {}, delay: 1000 },
+          );
+          await hook.unmount();
+          t.expect(t.pendingTimers(), "Timers still scheduled after unmounting").toBe(0);
+        },
+      },
+      { id: "has-cleanup", requirementId: "cleanup", label: "The interval effect returns a cleanup", kind: "static", rule: { rule: "effectHasCleanup" } },
+    ],
+  },
 ];

@@ -4,18 +4,20 @@ import type { EditorView } from "@codemirror/view";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
-import type { ClientExercise, ExerciseSummary } from "@/exercises/types";
+import type { ClientExercise, FollowingExercise } from "@/exercises/types";
 import { trackEvent } from "@/lib/analytics";
 import { verdictLabel } from "@/lib/checks/verdict";
 import { toEditorChanges } from "@/lib/fix";
 import { useAiEnabled, useMediaQuery } from "@/lib/hooks";
 import { loadCode, saveCode, useProgress, useStatuses } from "@/lib/progress";
+import { pickSuggestions } from "@/lib/suggestions";
 import { ConfirmDialog } from "@/components/Modal";
 import { Button, ButtonLink, DifficultyBadge, StatusPill, cx } from "@/components/ui";
 import { CodeEditor } from "./CodeEditor";
 import { FeedbackPanel } from "./FeedbackPanel";
 import { Preview, PreviewStatusBadge } from "./Preview";
 import { SolutionPanel } from "./SolutionPanel";
+import { SuggestedNext } from "./SuggestedNext";
 import { TaskPanel } from "./TaskPanel";
 import { useLivePreview } from "./useLivePreview";
 import { useReview } from "./useReview";
@@ -24,10 +26,10 @@ type Tab = "preview" | "feedback" | "solution";
 
 export function Workspace({
   exercise,
-  nextExercise,
+  followingExercises,
 }: {
   exercise: ClientExercise;
-  nextExercise?: ExerciseSummary;
+  followingExercises: FollowingExercise[];
 }) {
   const [code, setCode] = useState(() => loadCode(exercise.id) ?? exercise.starterCode);
   const [tab, setTab] = useState<Tab>("preview");
@@ -39,7 +41,13 @@ export function Workspace({
   const progress = useProgress(exercise.id);
   const preview = useLivePreview(code, exercise.mockApi);
   const review = useReview(exercise, aiEnabled === true);
-  const exerciseIds = useMemo(() => [exercise.id], [exercise.id]);
+  const trackedIds = useMemo(
+    () => [exercise.id, ...followingExercises.map((item) => item.id)],
+    [exercise.id, followingExercises],
+  );
+  const statuses = useStatuses(trackedIds);
+  const suggestions = pickSuggestions(followingExercises, statuses);
+  const nextExercise = suggestions[0];
 
   // Persist code (debounced), and flush when the page is hidden or the exercise unmounts.
   const latestCode = useRef(code);
@@ -105,7 +113,7 @@ export function Workspace({
     void review.submit(code);
   };
 
-  const status = useStatuses(exerciseIds)[exercise.id];
+  const status = statuses[exercise.id];
   const requirementStatuses = useMemo(
     () => Object.fromEntries(review.report?.requirements.map((r) => [r.id, r.status]) ?? []),
     [review.report],
@@ -143,14 +151,25 @@ export function Workspace({
         <Button variant="primary" onClick={onSubmit} disabled={review.checking}>
           {review.checking ? "Checking…" : "Submit"}
         </Button>
-        {nextExercise && (
-          <ButtonLink href={`/exercise/${nextExercise.id}`} title={nextExercise.title}>
+        {nextExercise ? (
+          <ButtonLink
+            href={`/exercise/${nextExercise.id}`}
+            title={nextExercise.title}
+            onClick={() =>
+              trackEvent("exercise_select", {
+                exercise_id: nextExercise.id,
+                topic: nextExercise.topic,
+                difficulty: nextExercise.difficulty,
+                from_exercise_id: exercise.id,
+              })
+            }
+          >
             Next exercise
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
               <path d="m9 18 6-6-6-6" />
             </svg>
           </ButtonLink>
-        )}
+        ) : null}
       </div>
     </div>
   );
@@ -158,6 +177,12 @@ export function Workspace({
   const editor = (
     <div className="flex h-full min-h-0 flex-col">
       <TaskPanel exercise={exercise} statuses={review.report ? requirementStatuses : undefined} />
+      <SuggestedNext
+        suggestions={suggestions}
+        statuses={statuses}
+        currentTopic={exercise.topic}
+        fromExerciseId={exercise.id}
+      />
       <div className="flex items-center justify-between border-b border-border bg-surface px-6 py-2 font-mono text-xs text-muted">
         <span>App.jsx</span>
         <span aria-live="polite">
@@ -239,7 +264,9 @@ export function Workspace({
               checking={review.checking}
               currentCode={code}
               onApplyFix={replaceCode}
-              nextExercise={nextExercise}
+              suggestions={suggestions}
+              statuses={statuses}
+              currentTopic={exercise.topic}
             />
           )}
         </div>

@@ -3,10 +3,12 @@
 import type { ReactNode } from "react";
 import { trackEvent } from "@/lib/analytics";
 import { verdictLabel, type Verdict } from "@/lib/checks/verdict";
-import type { ExerciseSummary } from "@/exercises/types";
+import type { FollowingExercise, TopicId } from "@/exercises/types";
+import type { ExerciseStatus } from "@/lib/progress";
 import type { ReviewReport } from "@/lib/review/types";
 import { Button, ButtonLink, Inline, cx } from "@/components/ui";
 import { DiffView } from "./DiffView";
+import { SuggestedNext } from "./SuggestedNext";
 
 const verdictStyles: Record<Verdict, { box: string; title: string; blurb: string }> = {
   pass: {
@@ -44,14 +46,18 @@ export function FeedbackPanel({
   checking,
   currentCode,
   onApplyFix,
-  nextExercise,
+  suggestions,
+  statuses,
+  currentTopic,
 }: {
   exerciseId: string;
   report: ReviewReport | null;
   checking: boolean;
   currentCode: string;
   onApplyFix: (fixedCode: string) => void;
-  nextExercise?: ExerciseSummary;
+  suggestions: FollowingExercise[];
+  statuses: Record<string, ExerciseStatus | undefined>;
+  currentTopic: TopicId;
 }) {
   if (checking && !report) {
     return (
@@ -104,19 +110,21 @@ export function FeedbackPanel({
         {stale && (
           <p className="mt-2 text-xs text-muted">Your code changed since this review. Submit again for updated feedback.</p>
         )}
-        {report.verdict === "pass" &&
-          (nextExercise ? (
-            <ButtonLink href={`/exercise/${nextExercise.id}`} variant="primary" className="mt-4">
-              Next exercise
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                <path d="m9 18 6-6-6-6" />
-              </svg>
-            </ButtonLink>
+        {report.verdict === "pass" ? (
+          suggestions.length > 0 ? (
+            <SuggestedNext
+              suggestions={suggestions}
+              statuses={statuses}
+              currentTopic={currentTopic}
+              fromExerciseId={exerciseId}
+              variant="inline"
+            />
           ) : (
             <ButtonLink href="/" variant="primary" className="mt-4">
               Back to all exercises
             </ButtonLink>
-          ))}
+          )
+        ) : null}
       </div>
 
       {report.good.length > 0 && (

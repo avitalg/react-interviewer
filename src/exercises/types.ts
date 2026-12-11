@@ -101,3 +101,8 @@ export interface ExerciseSummary {
   title: string;
   difficulty: Difficulty;
 }
+
+/** An exercise that comes after the current one in the curriculum, including after a wrap to the start. */
+export interface FollowingExercise extends ExerciseSummary {
+  topicTitle: string;
+}

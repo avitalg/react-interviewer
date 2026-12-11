@@ -390,4 +390,232 @@ export default function App() {
       { id: "has-cleanup", requirementId: "cleanup", label: "The timer effect returns a cleanup", kind: "static", rule: { rule: "effectHasCleanup" } },
     ],
   },
+  {
+    id: "effects-stale-closure",
+    topic: "effects",
+    title: "Fix a stale closure",
+    difficulty: "Medium",
+    solutionExplanation: `The interval closed over \`count\` from the render that started it, so \`setCount(count + 1)\` always adds 1 to 0. Use the updater form \`setCount(c => c + 1)\` so each tick reads the latest value without putting \`count\` in the dependency array (which would reset the timer every second).`,
+    description: `**Start** should tick a counter every second. The starter's interval uses \`count\` from the first render, so it sticks at 1 — a **stale closure**.
+
+This is the classic "setInterval + useEffect" interview bug.`,
+    requirements: [
+      { id: "tick", text: "**Start** begins a 1s interval that increments `data-testid=\"count\"`. It must keep climbing (not stick at 1)." },
+      { id: "stop", text: "**Stop** clears the interval so the count stays put." },
+      { id: "cleanup", text: "The interval lives in a `useEffect` that clears it in cleanup, so nothing keeps ticking after Stop or unmount." },
+    ],
+    starterCode: `import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [count, setCount] = useState(0);
+  const [running, setRunning] = useState(false);
+
+  useEffect(() => {
+    if (!running) return undefined;
+    const id = setInterval(() => {
+      setCount(count + 1);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [running]);
+
+  return (
+    <div>
+      <p data-testid="count">{count}</p>
+      <button onClick={() => setRunning(true)}>Start</button>
+      <button onClick={() => setRunning(false)}>Stop</button>
+    </div>
+  );
+}
+`,
+    referenceSolution: `import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [count, setCount] = useState(0);
+  const [running, setRunning] = useState(false);
+
+  useEffect(() => {
+    if (!running) return undefined;
+    const id = setInterval(() => {
+      setCount((c) => c + 1);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [running]);
+
+  return (
+    <div>
+      <p data-testid="count">{count}</p>
+      <button onClick={() => setRunning(true)}>Start</button>
+      <button onClick={() => setRunning(false)}>Stop</button>
+    </div>
+  );
+}
+`,
+    checks: [
+      {
+        id: "tick",
+        requirementId: "tick",
+        label: "The count keeps climbing",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.useFakeTimers();
+          await t.render();
+          t.expect(t.screen.getByTestId("count").textContent?.trim(), "Initial count").toBe("0");
+          await t.click(t.screen.getByRole("button", { name: "Start" }));
+          await t.advanceTimers(3000);
+          t.expect(t.screen.getByTestId("count").textContent?.trim(), "Count after 3 seconds").toBe("3");
+        },
+      },
+      {
+        id: "stop",
+        requirementId: "stop",
+        label: "Stop freezes the count",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.useFakeTimers();
+          await t.render();
+          await t.click(t.screen.getByRole("button", { name: "Start" }));
+          await t.advanceTimers(3000);
+          await t.click(t.screen.getByRole("button", { name: "Stop" }));
+          await t.advanceTimers(3000);
+          t.expect(t.screen.getByTestId("count").textContent?.trim(), "Count after Stop").toBe("3");
+        },
+      },
+      {
+        id: "cleanup",
+        requirementId: "cleanup",
+        label: "No interval survives Stop or unmount",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.useFakeTimers();
+          await t.render();
+          await t.click(t.screen.getByRole("button", { name: "Start" }));
+          await t.advanceTimers(1000);
+          await t.click(t.screen.getByRole("button", { name: "Stop" }));
+          t.expect(t.pendingTimers(), "Timers still scheduled after Stop").toBe(0);
+          await t.click(t.screen.getByRole("button", { name: "Start" }));
+          await t.unmount();
+          t.expect(t.pendingTimers(), "Timers still scheduled after unmounting").toBe(0);
+        },
+      },
+      { id: "has-cleanup", requirementId: "cleanup", label: "The timer effect returns a cleanup", kind: "static", rule: { rule: "effectHasCleanup" } },
+    ],
+  },
+  {
+    id: "effects-polling",
+    topic: "effects",
+    title: "Poll until it changes",
+    difficulty: "Medium",
+    solutionExplanation: `Poll \`/api/job\` on an interval inside an effect. Stop the interval (and ignore a late response) in the cleanup so unmounting doesn't leave a ticker or a \`setState\` after the component is gone. Once \`status\` is \`"done"\`, you can also clear the interval so you don't keep fetching.`,
+    description: `A job endpoint answers \`{ status: "pending" }\` at first, then \`{ status: "done", result: "ok" }\`. Poll it every second until it finishes.
+
+The starter fetches once and never looks again.`,
+    requirements: [
+      { id: "pending", text: "Show `Pending…` until the job is done." },
+      { id: "poll", text: "Fetch `GET /api/job` every 1000ms until the response is `{ status: \"done\", result: \"ok\" }`, then show `Result: ok`." },
+      { id: "cleanup", text: "Clear the interval in the effect cleanup (and ignore a response that arrives after unmount)." },
+    ],
+    mockApi: function jobApi(url: URL) {
+      if (url.pathname !== "/api/job") return { status: 404, body: { error: "Not found" } };
+      const n = ((jobApi as { calls?: number }).calls = ((jobApi as { calls?: number }).calls ?? 0) + 1);
+      if (n === 1) return { delay: 40, body: { status: "pending" } };
+      return { delay: 40, body: { status: "done", result: "ok" } };
+    },
+    starterCode: `import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    fetch('/api/job')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.status === 'done') setResult(data.result);
+      });
+  }, []);
+
+  return <p>{result ? 'Result: ' + result : 'Pending…'}</p>;
+}
+`,
+    referenceSolution: `import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let id;
+
+    async function tick() {
+      const res = await fetch('/api/job');
+      const data = await res.json();
+      if (cancelled) return;
+      if (data.status === 'done') {
+        setResult(data.result);
+        clearInterval(id);
+      }
+    }
+
+    tick();
+    id = setInterval(tick, 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, []);
+
+  return <p>{result ? 'Result: ' + result : 'Pending…'}</p>;
+}
+`,
+    checks: [
+      {
+        id: "pending",
+        requirementId: "pending",
+        label: "Shows Pending… first",
+        kind: "runtime",
+        async run(t: TestApi) {
+          let n = 0;
+          t.mockFetch(() => {
+            n += 1;
+            if (n === 1) return { delay: 80, body: { status: "pending" } };
+            return { delay: 80, body: { status: "done", result: "ok" } };
+          });
+          await t.render();
+          t.assert(t.screen.queryByText("Pending…"), 'Show "Pending…" before the job is done.');
+        },
+      },
+      {
+        id: "poll",
+        requirementId: "poll",
+        label: "Polls until the job is done",
+        kind: "runtime",
+        async run(t: TestApi) {
+          let n = 0;
+          t.mockFetch(() => {
+            n += 1;
+            if (n === 1) return { delay: 0, body: { status: "pending" } };
+            return { delay: 0, body: { status: "done", result: "ok" } };
+          });
+          t.useFakeTimers();
+          await t.render();
+          await t.waitFor(() => t.assert(t.screen.queryByText("Pending…"), 'Show "Pending…" after the first response.'));
+          await t.advanceTimers(1000);
+          await t.waitFor(() => t.assert(t.screen.queryByText("Result: ok"), 'Show "Result: ok" after the job completes.'));
+        },
+      },
+      {
+        id: "cleanup",
+        requirementId: "cleanup",
+        label: "Unmounting clears the interval",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.mockFetch(() => ({ delay: 0, body: { status: "pending" } }));
+          t.useFakeTimers();
+          await t.render();
+          await t.unmount();
+          t.expect(t.pendingTimers(), "Timers still scheduled after unmounting").toBe(0);
+        },
+      },
+      { id: "has-cleanup", requirementId: "cleanup", label: "The polling effect returns a cleanup", kind: "static", rule: { rule: "effectHasCleanup" } },
+    ],
+  },
 ];

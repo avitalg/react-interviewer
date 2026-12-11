@@ -53,6 +53,19 @@ export function createEnv(win: SandboxWindow): SandboxEnv {
   ensureStorage(win);
   lockdown(win);
   installFormSubmitShim(win);
+  if (typeof win.IntersectionObserver !== "function") {
+    win.IntersectionObserver = class IntersectionObserver {
+      readonly root = null;
+      readonly rootMargin = "0px";
+      readonly thresholds = [0];
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return [];
+      }
+    };
+  }
 
   const env: SandboxEnv = { win, React, ReactDOM, real, ErrorBoundary };
   win.fetch = createMockFetch(env, { getApi: () => undefined, allowNetwork: false }) as typeof fetch;

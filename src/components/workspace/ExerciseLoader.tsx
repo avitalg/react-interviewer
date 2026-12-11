@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { ClientExercise, ExerciseSummary } from "@/exercises/types";
+import type { ClientExercise, FollowingExercise } from "@/exercises/types";
 import { WorkspaceSkeleton } from "./WorkspaceSkeleton";
 
 // The workspace reads saved code from localStorage on its first render, so it only renders in the browser.
@@ -12,10 +12,10 @@ const Workspace = dynamic(() => import("./Workspace").then((mod) => mod.Workspac
 
 export function ExerciseLoader({
   exercise,
-  nextExercise,
+  followingExercises,
 }: {
   exercise: ClientExercise;
-  nextExercise?: ExerciseSummary;
+  followingExercises: FollowingExercise[];
 }) {
-  return <Workspace key={exercise.id} exercise={exercise} nextExercise={nextExercise} />;
+  return <Workspace key={exercise.id} exercise={exercise} followingExercises={followingExercises} />;
 }

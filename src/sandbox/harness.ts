@@ -176,8 +176,9 @@ export function createTestContext(env: SandboxEnv, code: string, defaultApi?: Mo
   }
 
   const onError = (event: ErrorEvent) => {
-    crashes.push(event.error instanceof Error ? event.error : new Error(event.message));
     event.preventDefault();
+    // React 18 DEV reports render errors on `window` even when an error boundary
+    // recovers. Record crashes from env.ErrorBoundary (componentDidCatch) instead.
   };
   const onRejection = (event: PromiseRejectionEvent) => {
     const reason = event.reason;

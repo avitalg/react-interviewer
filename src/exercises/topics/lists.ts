@@ -572,4 +572,97 @@ export default function App() {
       { id: "no-mutation", requirementId: "immutable", label: "Doesn't sort the shared array in place", kind: "static", rule: { rule: "noStateMutation" } },
     ],
   },
+  {
+    id: "lists-paginate",
+    topic: "lists",
+    title: "Client-side pagination",
+    difficulty: "Easy",
+    solutionExplanation: `Keep only the page index in state and \`slice\` the array during render. Copying the current page into extra state gets out of date the moment the page changes. Disable Prev on page 1 and Next on the last page.`,
+    description: `Page through a list of 8 names, 3 per page. The visible rows are **derived** — slice the array while rendering instead of storing a copy in state.`,
+    requirements: [
+      { id: "page", text: "Show the current page as `<li>` elements and `Page N of 3` in `data-testid=\"page\"`. Page size is 3." },
+      { id: "nav", text: "**Prev** / **Next** change the page. Prev is disabled on page 1; Next is disabled on the last page." },
+      { id: "derive", text: "Keep only the page index in state (one `useState`) and slice during render." },
+    ],
+    starterCode: `import { useState } from 'react';
+
+const names = ['Ada', 'Grace', 'Linus', 'Margaret', 'Alan', 'Barbara', 'Tim', 'Ken'];
+
+export default function App() {
+  const [page, setPage] = useState(1);
+
+  return (
+    <div>
+      <p data-testid="page">Page {page} of 1</p>
+      <ul>
+        {names.map((name) => (
+          <li key={name}>{name}</li>
+        ))}
+      </ul>
+      <button>Prev</button>
+      <button>Next</button>
+    </div>
+  );
+}
+`,
+    referenceSolution: `import { useState } from 'react';
+
+const names = ['Ada', 'Grace', 'Linus', 'Margaret', 'Alan', 'Barbara', 'Tim', 'Ken'];
+const PAGE_SIZE = 3;
+const totalPages = Math.ceil(names.length / PAGE_SIZE);
+
+export default function App() {
+  const [page, setPage] = useState(1);
+  const start = (page - 1) * PAGE_SIZE;
+  const visible = names.slice(start, start + PAGE_SIZE);
+
+  return (
+    <div>
+      <p data-testid="page">Page {page} of {totalPages}</p>
+      <ul>
+        {visible.map((name) => (
+          <li key={name}>{name}</li>
+        ))}
+      </ul>
+      <button onClick={() => setPage((p) => p - 1)} disabled={page === 1}>Prev</button>
+      <button onClick={() => setPage((p) => p + 1)} disabled={page === totalPages}>Next</button>
+    </div>
+  );
+}
+`,
+    checks: [
+      {
+        id: "page",
+        requirementId: "page",
+        label: "First page shows 3 names",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          t.expect(t.screen.$$("li").map((li) => li.textContent?.trim()), "Names on page 1").toEqual(["Ada", "Grace", "Linus"]);
+          t.expect(t.screen.getByTestId("page").textContent?.replace(/\s+/g, " ").trim(), "Page label").toBe("Page 1 of 3");
+        },
+      },
+      {
+        id: "nav",
+        requirementId: "nav",
+        label: "Next and Prev move between pages",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const prev = () => t.screen.getByRole("button", { name: "Prev" }) as HTMLButtonElement;
+          const next = () => t.screen.getByRole("button", { name: "Next" }) as HTMLButtonElement;
+          t.assert(prev().disabled, "Prev should be disabled on page 1.");
+          await t.click(next());
+          t.expect(t.screen.$$("li").map((li) => li.textContent?.trim()), "Names on page 2").toEqual(["Margaret", "Alan", "Barbara"]);
+          t.assert(t.screen.queryByText(/Page 2 of 3/), 'Show "Page 2 of 3".');
+          await t.click(next());
+          t.expect(t.screen.$$("li").map((li) => li.textContent?.trim()), "Names on the last page").toEqual(["Tim", "Ken"]);
+          t.assert(next().disabled, "Next should be disabled on the last page.");
+          await t.click(prev());
+          t.expect(t.screen.$$("li").map((li) => li.textContent?.trim()), "Names after Prev").toEqual(["Margaret", "Alan", "Barbara"]);
+        },
+      },
+      { id: "derive", requirementId: "derive", label: "Uses a single piece of state", kind: "static", rule: { rule: "usesHook", hook: "useState", min: 1, max: 1 } },
+    ],
+  },
 ];

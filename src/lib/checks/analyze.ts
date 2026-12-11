@@ -238,6 +238,9 @@ export function analyzeWith(babel: Babel, code: string): AnalysisResult {
         if (binding) functionBindings.add(binding);
       }
     },
+    ClassDeclaration(path) {
+      if (path.node.id) facts.functions.push(path.node.id.name);
+    },
     CallExpression(path) {
       // Updater callbacks: setTodos((prev) => ...) — `prev` is state too.
       const { callee, arguments: args } = path.node;
@@ -323,6 +326,12 @@ export function analyzeWith(babel: Babel, code: string): AnalysisResult {
             });
           }
           if (callee.property.name === "fetch") usesFetch = true;
+        }
+      },
+      NewExpression(newPath) {
+        const callee = newPath.node.callee;
+        if (callee.type === "Identifier" && callee.name === "IntersectionObserver") {
+          listeners.push({ target: "IntersectionObserver", event: "intersect", handler: null });
         }
       },
     });

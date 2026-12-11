@@ -90,6 +90,6 @@ Start here:
 3. [Memoize an expensive filter](/exercise/perf-usememo-filter)
 4. [Extract a custom hook](/exercise/hooks-use-toggle)
 
-When those feel obvious, you can use AI as a tool instead of a substitute. More on that in [how to prepare for a React coding interview](/blog/react-coding-interview-prep).
+When those feel obvious, you can use AI as a tool instead of a substitute. More on that in [how to prepare for a React coding interview](/blog/react-coding-interview-prep). For how the interview hour itself changed, see [5 ways AI changed React interviews](/blog/5-ways-ai-changed-react-interviews).
 `,
 }

@@ -429,4 +429,204 @@ export default function App() {
       { id: "no-mutation", requirementId: "immutable", label: "History is not mutated", kind: "static", rule: { rule: "noStateMutation" } },
     ],
   },
+  {
+    id: "state-star-rating",
+    topic: "state",
+    title: "Interactive star rating",
+    difficulty: "Easy",
+    solutionExplanation: `Keep the committed rating and a hover preview in two pieces of state. Render five buttons; the filled count is \`hover || rating\`. Leaving the widget clears hover so the committed rating shows again.`,
+    description: `Build a 5-star rating the user can click and preview on hover. (There's a separate display-only star rating in JSX & Components.)`,
+    requirements: [
+      { id: "stars", text: "Render 5 buttons showing `★` when filled and `☆` when empty. The widget has `aria-label=\"Rating: N out of 5\"`." },
+      { id: "click", text: "Clicking a star sets the rating to that value." },
+      { id: "hover", text: "Hovering a star previews that many filled stars; leaving the widget restores the committed rating." },
+    ],
+    starterCode: `export default function App() {
+  const rating = 0;
+
+  return (
+    <div aria-label={'Rating: ' + rating + ' out of 5'}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button key={n} type="button">
+          {n <= rating ? '★' : '☆'}
+        </button>
+      ))}
+    </div>
+  );
+}
+`,
+    referenceSolution: `import { useState } from 'react';
+
+export default function App() {
+  const [rating, setRating] = useState(0);
+  const [hover, setHover] = useState(0);
+  const display = hover || rating;
+
+  return (
+    <div
+      aria-label={'Rating: ' + rating + ' out of 5'}
+      onMouseLeave={() => setHover(0)}
+    >
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          onClick={() => setRating(n)}
+          onMouseEnter={() => setHover(n)}
+        >
+          {n <= display ? '★' : '☆'}
+        </button>
+      ))}
+    </div>
+  );
+}
+`,
+    checks: [
+      {
+        id: "stars",
+        requirementId: "stars",
+        label: "Renders five empty stars",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const buttons = t.screen.getAllByRole("button");
+          t.expect(buttons.length, "Star buttons").toBe(5);
+          const filled = buttons.filter((btn) => (btn.textContent ?? "").includes("★")).length;
+          t.expect(filled, "Filled stars at first").toBe(0);
+          t.assert(t.screen.queryByLabelText(/^Rating: 0 out of 5$/i), 'The widget should be labelled "Rating: 0 out of 5".');
+        },
+      },
+      {
+        id: "click",
+        requirementId: "click",
+        label: "Clicking the 3rd star fills three",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const buttons = t.screen.getAllByRole("button");
+          await t.click(buttons[2]);
+          const filled = buttons.filter((btn) => (btn.textContent ?? "").includes("★")).length;
+          t.expect(filled, "Filled stars after clicking the 3rd").toBe(3);
+          t.assert(t.screen.queryByLabelText(/^Rating: 3 out of 5$/i), 'The label should read "Rating: 3 out of 5".');
+        },
+      },
+      {
+        id: "hover",
+        requirementId: "hover",
+        label: "Hover previews, leave restores",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const buttons = t.screen.getAllByRole("button");
+          await t.click(buttons[2]);
+          const { MouseEvent } = t.window as unknown as typeof globalThis;
+          await t.act(() => {
+            buttons[4].dispatchEvent(new MouseEvent("mouseover", { bubbles: true, cancelable: true, view: t.window }));
+            buttons[4].dispatchEvent(new MouseEvent("mouseenter", { bubbles: false, cancelable: true, view: t.window }));
+          });
+          const filledWhileHover = buttons.filter((btn) => (btn.textContent ?? "").includes("★")).length;
+          t.expect(filledWhileHover, "Filled stars while hovering the 5th").toBe(5);
+          const widget = t.screen.getByLabelText(/Rating:/i);
+          await t.act(() => {
+            widget.dispatchEvent(
+              new MouseEvent("mouseout", { bubbles: true, cancelable: true, relatedTarget: t.document.body, view: t.window }),
+            );
+            widget.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false, cancelable: true, view: t.window }));
+          });
+          const filledAfterLeave = buttons.filter((btn) => (btn.textContent ?? "").includes("★")).length;
+          t.expect(filledAfterLeave, "Filled stars after mouseleave").toBe(3);
+        },
+      },
+    ],
+  },
+  {
+    id: "state-reset-key",
+    topic: "state",
+    title: "Reset state with a key",
+    difficulty: "Easy",
+    solutionExplanation: `Don't copy the selected user into the input with an effect. Give \`ProfileEditor\` \`key={userId}\` so React remounts it (and its \`useState\`) when the user changes. That's the supported way to reset state when an identity changes.`,
+    description: `Switching users should give you a fresh name field. The starter keeps the typed value because the input state lives above the switch.
+
+The React way is to remount the editor with a \`key\`, not to sync props into state in an effect.`,
+    requirements: [
+      { id: "editor", text: "`ProfileEditor` has a **Name** input (`aria-label=\"Name\"`)." },
+      { id: "switch", text: "`App` has **Ada** and **Grace** buttons that switch the current user." },
+      { id: "reset", text: "Switching users clears the input. Do it by remounting the editor with `key={userId}` — not a `useEffect` that copies the user into state." },
+    ],
+    starterCode: `import { useState } from 'react';
+
+export default function App() {
+  const [userId, setUserId] = useState('ada');
+  const [name, setName] = useState('');
+
+  return (
+    <div>
+      <p>Editing {userId}</p>
+      <button onClick={() => setUserId('ada')}>Ada</button>
+      <button onClick={() => setUserId('grace')}>Grace</button>
+      <input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+    </div>
+  );
+}
+`,
+    referenceSolution: `import { useState } from 'react';
+
+function ProfileEditor() {
+  const [name, setName] = useState('');
+  return <input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} />;
+}
+
+export default function App() {
+  const [userId, setUserId] = useState('ada');
+
+  return (
+    <div>
+      <p>Editing {userId}</p>
+      <button onClick={() => setUserId('ada')}>Ada</button>
+      <button onClick={() => setUserId('grace')}>Grace</button>
+      <ProfileEditor key={userId} />
+    </div>
+  );
+}
+`,
+    checks: [
+      { id: "defines", requirementId: "editor", label: "Defines ProfileEditor", kind: "static", rule: { rule: "definesComponent", name: "ProfileEditor" } },
+      {
+        id: "editor",
+        requirementId: "editor",
+        label: "Renders a Name input",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          t.assert(t.screen.queryByLabelText(/^Name$/i), 'Render an input labelled "Name".');
+        },
+      },
+      {
+        id: "switch",
+        requirementId: "switch",
+        label: "Ada and Grace buttons switch the user",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          t.assert(t.screen.queryByRole("button", { name: "Ada" }), "Render an Ada button.");
+          t.assert(t.screen.queryByRole("button", { name: "Grace" }), "Render a Grace button.");
+        },
+      },
+      {
+        id: "reset",
+        requirementId: "reset",
+        label: "Switching users clears the input",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const input = t.screen.getByLabelText(/^Name$/i) as HTMLInputElement;
+          await t.type(input, "X");
+          t.expect(input.value, "Typed value").toBe("X");
+          await t.click(t.screen.getByRole("button", { name: "Grace" }));
+          const next = t.screen.getByLabelText(/^Name$/i) as HTMLInputElement;
+          t.expect(next.value, "Name after switching to Grace").toBe("");
+        },
+      },
+    ],
+  },
 ];

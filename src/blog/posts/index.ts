@@ -13,8 +13,10 @@ import { post as tenConcepts } from "./10-react-concepts";
 import { post as effects } from "./useeffect-interview-questions";
 import { post as state } from "./usestate-vs-usereducer-vs-useref";
 import { post as cleanup } from "./react-useeffect-cleanup-function";
+import { post as aiChanged } from "./5-ways-ai-changed-react-interviews";
 
 export const articles: Article[] = [
+  aiChanged,
   cleanup,
   top5,
   aiEra,

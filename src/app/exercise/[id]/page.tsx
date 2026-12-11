@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getExercise, getExercises, getNextExercise, toClientExercise } from "@/exercises";
+import { getExercise, getExercises, getFollowingExercises, toClientExercise } from "@/exercises";
 import { ExerciseLoader } from "@/components/workspace/ExerciseLoader";
 import { WorkspaceSkeleton } from "@/components/workspace/WorkspaceSkeleton";
 
@@ -25,7 +25,7 @@ async function Exercise({ params }: { params: PageProps<"/exercise/[id]">["param
   const { id } = await params;
   const exercise = getExercise(id);
   if (!exercise) notFound();
-  return <ExerciseLoader exercise={toClientExercise(exercise)} nextExercise={getNextExercise(id)} />;
+  return <ExerciseLoader exercise={toClientExercise(exercise)} followingExercises={getFollowingExercises(id)} />;
 }
 
 export default function ExercisePage({ params }: PageProps<"/exercise/[id]">) {

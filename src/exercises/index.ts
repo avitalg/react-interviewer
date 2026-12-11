@@ -1,6 +1,7 @@
 import "server-only";
 import { allExercises } from "./all";
-import type { Exercise, ExerciseSummary } from "./types";
+import { getTopic } from "./topics";
+import type { Exercise, ExerciseSummary, FollowingExercise } from "./types";
 
 export { topics } from "./topics";
 export { toClientExercise } from "./serialize";
@@ -17,9 +18,15 @@ export function getExerciseSummaries(): ExerciseSummary[] {
   return allExercises.map(({ id, topic, title, difficulty }) => ({ id, topic, title, difficulty }));
 }
 
-export function getNextExercise(id: string): ExerciseSummary | undefined {
+/** Every other exercise, starting after `id` and wrapping to the start. The current exercise is excluded. */
+export function getFollowingExercises(id: string): FollowingExercise[] {
   const index = allExercises.findIndex((exercise) => exercise.id === id);
-  if (index < 0 || index === allExercises.length - 1) return undefined;
-  const next = allExercises[index + 1];
-  return { id: next.id, topic: next.topic, title: next.title, difficulty: next.difficulty };
+  if (index < 0) return [];
+  return [...allExercises.slice(index + 1), ...allExercises.slice(0, index)].map((exercise) => ({
+    id: exercise.id,
+    topic: exercise.topic,
+    title: exercise.title,
+    difficulty: exercise.difficulty,
+    topicTitle: getTopic(exercise.topic)?.title ?? exercise.topic,
+  }));
 }

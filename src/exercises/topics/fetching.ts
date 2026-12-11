@@ -477,4 +477,282 @@ export default function App() {
       },
     ],
   },
+  {
+    id: "fetch-infinite-scroll",
+    topic: "fetching",
+    title: "Infinite scroll",
+    difficulty: "Medium",
+    solutionExplanation: `Load page 1 on mount, then the next page from **Load more** or when a sentinel enters view. \`IntersectionObserver\` is the usual interview answer — observe \`data-testid="sentinel"\` and \`disconnect\` in the effect cleanup so the observer doesn't outlive the list.`,
+    description: `\`GET /api/feed?page=\` returns \`{ items: string[], hasMore }\`. Page 1 has 3 items, page 2 has 3 more, then \`hasMore\` is false.
+
+Load more as the user scrolls (IntersectionObserver on a sentinel) and with a **Load more** button.`,
+    requirements: [
+      { id: "page1", text: "Fetch page 1 on mount and render each item as an `<li>`. Show `Loading…` while a request is in flight." },
+      { id: "more", text: "**Load more** fetches the next page and appends its items." },
+      { id: "observer", text: "Observe `data-testid=\"sentinel\"` with `IntersectionObserver`. Disconnect the observer on unmount." },
+    ],
+    mockApi: (url) => {
+      if (url.pathname !== "/api/feed") return { status: 404, body: { error: "Not found" } };
+      const page = Number(url.searchParams.get("page") ?? "1");
+      if (page === 1) return { delay: 80, body: { items: ["Item 1", "Item 2", "Item 3"], hasMore: true } };
+      if (page === 2) return { delay: 80, body: { items: ["Item 4", "Item 5", "Item 6"], hasMore: false } };
+      return { delay: 40, body: { items: [], hasMore: false } };
+    },
+    starterCode: `import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [items, setItems] = useState([]);
+
+  useEffect(() => {
+    fetch('/api/feed?page=1')
+      .then((res) => res.json())
+      .then((data) => setItems(data.items));
+  }, []);
+
+  return (
+    <div>
+      <ul>
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+      <div data-testid="sentinel" />
+      <button>Load more</button>
+    </div>
+  );
+}
+`,
+    referenceSolution: `import { useEffect, useRef, useState } from 'react';
+
+export default function App() {
+  const [items, setItems] = useState([]);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const sentinelRef = useRef(null);
+  const loadingRef = useRef(false);
+
+  function loadPage(nextPage) {
+    if (loadingRef.current) return;
+    if (nextPage > 1 && !hasMore) return;
+    loadingRef.current = true;
+    setLoading(true);
+    fetch('/api/feed?page=' + nextPage)
+      .then((res) => res.json())
+      .then((data) => {
+        setItems((prev) => [...prev, ...data.items]);
+        setHasMore(data.hasMore);
+        setPage(nextPage);
+        setLoading(false);
+        loadingRef.current = false;
+      });
+  }
+
+  useEffect(() => {
+    loadPage(1);
+  }, []);
+
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) loadPage(page + 1);
+    });
+    io.observe(node);
+    return () => io.disconnect();
+  }, [page, hasMore]);
+
+  return (
+    <div>
+      <ul>
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+      {loading && <p>Loading…</p>}
+      <div ref={sentinelRef} data-testid="sentinel" />
+      <button onClick={() => loadPage(page + 1)} disabled={loading || !hasMore}>
+        Load more
+      </button>
+    </div>
+  );
+}
+`,
+    checks: [
+      {
+        id: "page1",
+        requirementId: "page1",
+        label: "Loads the first page",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          t.assert(t.screen.queryByText(/Loading/), 'Show "Loading…" while the first page loads.');
+          await t.waitFor(() =>
+            t.expect(t.screen.$$("li").map((li) => li.textContent?.trim()), "Items on page 1").toEqual(["Item 1", "Item 2", "Item 3"]),
+          );
+        },
+      },
+      {
+        id: "more",
+        requirementId: "more",
+        label: "Load more appends the next page",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.waitFor(() => t.expect(t.screen.$$("li").length, "Items after page 1").toBe(3));
+          await t.click(t.screen.getByRole("button", { name: "Load more" }));
+          t.assert(t.screen.queryByText(/Loading/), 'Show "Loading…" while the next page loads.');
+          await t.waitFor(() =>
+            t.expect(t.screen.$$("li").map((li) => li.textContent?.trim()), "Items after Load more").toEqual([
+              "Item 1",
+              "Item 2",
+              "Item 3",
+              "Item 4",
+              "Item 5",
+              "Item 6",
+            ]),
+          );
+        },
+      },
+      {
+        id: "observer",
+        requirementId: "observer",
+        label: "Observes the sentinel and disconnects",
+        kind: "runtime",
+        async run(t: TestApi) {
+          let constructed = 0;
+          let disconnected = 0;
+          const Win = t.window as unknown as { IntersectionObserver: new (cb: unknown) => { observe: (n: unknown) => void; disconnect: () => void; unobserve: () => void } };
+          Win.IntersectionObserver = class {
+            constructor() {
+              constructed += 1;
+            }
+            observe() {}
+            unobserve() {}
+            disconnect() {
+              disconnected += 1;
+            }
+          };
+          await t.render();
+          await t.waitFor(() => t.expect(t.screen.$$("li").length, "Items").toBe(3));
+          t.assert(constructed >= 1, "Construct an IntersectionObserver for the sentinel.");
+          t.assert(t.screen.queryByTestId("sentinel"), 'Render an element with data-testid="sentinel".');
+          await t.unmount();
+          t.assert(disconnected >= 1, "Call observer.disconnect() in the effect cleanup.");
+        },
+      },
+      { id: "has-cleanup", requirementId: "observer", label: "The observer effect returns a cleanup", kind: "static", rule: { rule: "effectHasCleanup" } },
+    ],
+  },
+  {
+    id: "fetch-optimistic-like",
+    topic: "fetching",
+    title: "Optimistic like button",
+    difficulty: "Medium",
+    solutionExplanation: `Flip \`aria-pressed\` immediately, then \`POST /api/like\`. If the response is ok, keep it; if it fails, roll back and show \`Could not save\`. That's the \`useOptimistic\` pattern with local state, which is what you need in React 18.`,
+    description: `A **Like** button should feel instant. Update the UI first, then confirm with the server — and undo if the save fails.`,
+    requirements: [
+      { id: "toggle", text: "**Like** starts with `aria-pressed=\"false\"`. Clicking it immediately shows pressed and `POST`s `/api/like`." },
+      { id: "keep", text: "A 200 response keeps the pressed state." },
+      { id: "rollback", text: "A 500 response rolls back to not pressed and shows `Could not save`." },
+    ],
+    mockApi: (url) => {
+      if (url.pathname !== "/api/like") return { status: 404, body: { error: "Not found" } };
+      return { delay: 80, status: 200, body: { ok: true } };
+    },
+    starterCode: `import { useState } from 'react';
+
+export default function App() {
+  const [liked, setLiked] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function like() {
+    const res = await fetch('/api/like', { method: 'POST' });
+    if (res.ok) setLiked(true);
+    else setError('Could not save');
+  }
+
+  return (
+    <div>
+      <button aria-pressed={liked} onClick={like}>Like</button>
+      {error && <p>{error}</p>}
+    </div>
+  );
+}
+`,
+    referenceSolution: `import { useState } from 'react';
+
+export default function App() {
+  const [liked, setLiked] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function like() {
+    if (liked) return;
+    setError(null);
+    setLiked(true);
+    const res = await fetch('/api/like', { method: 'POST' });
+    if (!res.ok) {
+      setLiked(false);
+      setError('Could not save');
+    }
+  }
+
+  return (
+    <div>
+      <button aria-pressed={liked} onClick={like}>Like</button>
+      {error && <p>{error}</p>}
+    </div>
+  );
+}
+`,
+    checks: [
+      {
+        id: "toggle",
+        requirementId: "toggle",
+        label: "Clicking Like is optimistic",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.mockFetch(() => ({ delay: 80, status: 200, body: { ok: true } }));
+          await t.render();
+          const button = t.screen.getByRole("button", { name: "Like" });
+          t.expect(button.getAttribute("aria-pressed"), "aria-pressed before click").toBe("false");
+          await t.click(button);
+          t.expect(button.getAttribute("aria-pressed"), "aria-pressed right after click").toBe("true");
+          t.assert(
+            t.fetchCalls.some((call) => call.url === "/api/like" && (call.init?.method ?? "GET").toUpperCase() === "POST"),
+            "POST /api/like after clicking Like.",
+          );
+        },
+      },
+      {
+        id: "keep",
+        requirementId: "keep",
+        label: "A 200 keeps it pressed",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.mockFetch(() => ({ delay: 40, status: 200, body: { ok: true } }));
+          await t.render();
+          const button = t.screen.getByRole("button", { name: "Like" });
+          await t.click(button);
+          await t.waitFor(() => t.expect(button.getAttribute("aria-pressed"), "aria-pressed after 200").toBe("true"));
+        },
+      },
+      {
+        id: "rollback",
+        requirementId: "rollback",
+        label: "A 500 rolls back and shows an error",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.mockFetch(() => ({ delay: 40, status: 500, body: { error: "nope" } }));
+          await t.render();
+          const button = t.screen.getByRole("button", { name: "Like" });
+          await t.click(button);
+          await t.waitFor(() => {
+            t.expect(button.getAttribute("aria-pressed"), "aria-pressed after 500").toBe("false");
+            t.assert(t.screen.queryByText("Could not save"), 'Show "Could not save" when the request fails.');
+          });
+        },
+      },
+    ],
+  },
 ];
