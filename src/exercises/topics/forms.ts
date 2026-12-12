@@ -762,6 +762,7 @@ export default function App() {
         },
       },
       { id: "no-mutation", requirementId: "immutable", label: "State is not mutated", kind: "static", rule: { rule: "noStateMutation" } },
+      { id: "has-keys", requirementId: "immutable", label: "List items have keys", kind: "static", rule: { rule: "listItemsHaveKeys" } },
       { id: "stable-keys", requirementId: "immutable", label: "Keys are not array indexes", kind: "static", rule: { rule: "noIndexAsKey" } },
     ],
   },

@@ -60,6 +60,8 @@ export interface Facts {
   functions: string[];
   components: string[];
   jsxNames: Record<string, number>;
+  /** Elements rendered with a `key` prop, e.g. `<Editor key={id} />`. */
+  keyedElements: string[];
   identifiers: string[];
   usesReactMemo: boolean;
   memoComponents: string[];
@@ -175,6 +177,7 @@ export function analyzeWith(babel: Babel, code: string): AnalysisResult {
     functions: [],
     components: [],
     jsxNames: {},
+    keyedElements: [],
     identifiers: [],
     usesReactMemo: false,
     memoComponents: [],
@@ -338,9 +341,11 @@ export function analyzeWith(babel: Babel, code: string): AnalysisResult {
 
     let hasCleanup = false;
     if (callbackNode.body.type === "BlockStatement") {
-      hasCleanup = returnedNodes(callbackNode).some(
-        (node) => isFunction(unwrap(node)) || unwrap(node)?.type === "Identifier",
-      );
+      // `return undefined` (an early-exit guard) is not a cleanup; a returned identifier such as `stop` is.
+      hasCleanup = returnedNodes(callbackNode).some((node) => {
+        const value = unwrap(node);
+        return isFunction(value) || (value?.type === "Identifier" && value.name !== "undefined");
+      });
     } else {
       hasCleanup = isFunction(unwrap(callbackNode.body));
     }
@@ -545,6 +550,7 @@ export function analyzeWith(babel: Babel, code: string): AnalysisResult {
       const attrs = path.node.attributes.filter((attr): attr is T.JSXAttribute => attr.type === "JSXAttribute");
       const has = (attr: string) => attrs.some((a) => a.name.name === attr);
       const hasSpread = path.node.attributes.some((attr) => attr.type === "JSXSpreadAttribute");
+      if (has("key") && !facts.keyedElements.includes(name)) facts.keyedElements.push(name);
 
       if (["input", "textarea", "select"].includes(name)) {
         const controlledProp = has("value") || has("checked");

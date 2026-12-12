@@ -44,6 +44,10 @@ export function evaluateRule(rule: StaticRule, facts: Facts): RuleOutcome {
         ? { passed: true }
         : { passed: false, message: `\`<${rule.name}>\` is rendered ${count} time(s); expected at least ${min}.` };
     }
+    case "componentHasKey":
+      return facts.keyedElements.includes(rule.name)
+        ? { passed: true }
+        : { passed: false, message: `\`<${rule.name}>\` is rendered without a \`key\` prop.` };
     case "usesIdentifier":
       return facts.identifiers.includes(rule.name)
         ? { passed: true }

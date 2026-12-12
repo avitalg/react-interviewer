@@ -199,9 +199,11 @@ export default function App() {
           await t.render();
           await t.type(t.screen.getByPlaceholderText("Search products"), "7");
           t.clearLogs();
-          const toggle = t.screen.getByLabelText("Dark mode");
+          const toggle = t.screen.getByLabelText("Dark mode") as HTMLInputElement;
           await t.click(toggle);
+          t.assert(toggle.checked, "Clicking Dark mode should check the box.");
           await t.click(toggle);
+          t.assert(!toggle.checked, "Clicking Dark mode again should uncheck it.");
           t.expect(t.countLogs("filtering"), "slowFilter calls while toggling dark mode").toBe(0);
           await t.type(t.screen.getByPlaceholderText("Search products"), "7");
           t.assert(t.countLogs("filtering") >= 1, "Changing the query should still re-run the filter.");
@@ -312,7 +314,9 @@ export default function App() {
         async run(t: TestApi) {
           await t.render();
           t.clearLogs();
-          await t.type(t.screen.getByLabelText("Note"), "hi");
+          const note = t.screen.getByLabelText("Note") as HTMLInputElement;
+          await t.type(note, "hi");
+          t.expect(note.value, "The Note input should show what you type").toBe("hi");
           t.expect(t.countLogs(/^render /), "TodoItem renders while typing a note").toBe(0);
         },
       },

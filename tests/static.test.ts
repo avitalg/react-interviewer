@@ -196,3 +196,36 @@ describe("compile sandboxing", () => {
     expect(result.error.message).toMatch(/import\(\) is not allowed/);
   });
 });
+
+describe("effect cleanup detection", () => {
+  const cleanup = (body: string) =>
+    evaluateRule({ rule: "effectHasCleanup" }, facts(`import { useEffect } from 'react';\nexport default function App() {\n  useEffect(() => {\n${body}\n  }, []);\n  return null;\n}`)).passed;
+
+  it("accepts a returned function or a returned identifier", () => {
+    expect(cleanup("const id = setInterval(() => {}, 1);\nreturn () => clearInterval(id);")).toBe(true);
+    expect(cleanup("const stop = () => {};\nwindow.addEventListener('x', stop);\nreturn stop;")).toBe(true);
+  });
+
+  it("does not count an effect that only returns undefined or nothing", () => {
+    expect(cleanup("window.addEventListener('x', () => {});")).toBe(false);
+    expect(cleanup("window.addEventListener('x', () => {});\nreturn undefined;")).toBe(false);
+    expect(cleanup("window.addEventListener('x', () => {});\nreturn;")).toBe(false);
+  });
+
+  it("does not count an early `return undefined` guard when the cleanup is missing", () => {
+    expect(cleanup("if (!window) return undefined;\nwindow.addEventListener('x', () => {});")).toBe(false);
+  });
+
+  it("still counts a cleanup that follows an early `return undefined` guard", () => {
+    expect(cleanup("if (!window) return undefined;\nconst f = () => {};\nwindow.addEventListener('x', f);\nreturn () => window.removeEventListener('x', f);")).toBe(true);
+  });
+});
+
+describe("componentHasKey", () => {
+  const check = (code: string) => evaluateRule({ rule: "componentHasKey", name: "Editor" }, facts(code)).passed;
+  it("requires a key prop on that component", () => {
+    expect(check("function Editor() { return null; }\nexport default function App() { return <Editor key={1} />; }")).toBe(true);
+    expect(check("function Editor() { return null; }\nexport default function App() { return <Editor />; }")).toBe(false);
+    expect(check("function Editor() { return null; }\nexport default function App() { return <div key={1} />; }")).toBe(false);
+  });
+});

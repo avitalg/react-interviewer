@@ -226,6 +226,32 @@ describe("submit and tabs", () => {
     expect(await screen.findByRole("button", { name: "Submit" })).toBeEnabled();
   });
 
+  it("gives keyboard focus back to Submit after the check (it is disabled meanwhile)", async () => {
+    let resolve!: (v: unknown) => void;
+    evaluateCode.mockReturnValue(new Promise((r) => (resolve = r)));
+    setup();
+    screen.getByRole("button", { name: "Submit" }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "Checking…" })).toBeDisabled();
+    // Browsers drop focus from a button that becomes disabled; jsdom keeps it, so do the same by hand.
+    document.body.tabIndex = -1;
+    document.body.focus();
+    expect(document.activeElement).toBe(document.body);
+    await act(async () => resolve(makeEvaluation("pass")));
+    expect(await screen.findByRole("button", { name: "Submit" })).toHaveFocus();
+  });
+
+  it("does not steal focus back if the user moved on while checking", async () => {
+    let resolve!: (v: unknown) => void;
+    evaluateCode.mockReturnValue(new Promise((r) => (resolve = r)));
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    editor().focus();
+    await act(async () => resolve(makeEvaluation("pass")));
+    expect(await screen.findByRole("button", { name: "Submit" })).toBeEnabled();
+    expect(editor()).toHaveFocus();
+  });
+
   it("shows a check failure instead of the panel (WORKSPACE-013)", async () => {
     evaluateCode.mockRejectedValue(new Error("runner down"));
     setup();
