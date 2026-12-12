@@ -120,6 +120,23 @@ describe("useLivePreview + Preview", () => {
     expect(frames()[0]).not.toHaveClass("invisible");
   });
 
+  it("keeps a newer syntax error when an older frame renders late (race under load)", async () => {
+    const { rerender } = render(<Harness code="a" />);
+    await flush();
+    const slow = frames()[0];
+    const run = boot(slow)!; // the first frame is still rendering...
+
+    compile.mockResolvedValueOnce({ ok: false, error: { message: "Unexpected token", line: 2, column: 3 } });
+    rerender(<Harness code="<div" />);
+    await flush();
+    expect(screen.getByRole("alert")).toHaveTextContent("Syntax error");
+
+    post(slow, { type: "rendered", runId: run.runId }); // ...and finishes after the newer compile failed
+    expect(screen.getByRole("alert")).toHaveTextContent("Syntax error");
+    expect(screen.getByRole("alert")).toHaveTextContent("line 2");
+    expect(screen.getByRole("status")).toHaveTextContent("Error");
+  });
+
   it("shows the new frame hidden until it renders, then drops the old one", async () => {
     const { rerender } = render(<Harness code="a" />);
     await flush();

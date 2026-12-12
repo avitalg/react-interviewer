@@ -24,6 +24,9 @@ export default defineConfig({
           environment: "jsdom",
           include: ["tests/components/**/*.test.tsx"],
           setupFiles: ["tests/setup/components.ts"],
+          // Vitest keeps an inherited NODE_ENV=production (as on Vercel), which loads React's production
+          // build and removes React.act. Component tests always need the development build.
+          env: { NODE_ENV: "test" },
           css: false,
         },
       },
