@@ -648,6 +648,26 @@ export default function App() {
         },
       },
       {
+        id: "refetch",
+        requirementId: "data",
+        label: "loading is true again when the url changes",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.mockFetch((url) =>
+            url.pathname === "/a" ? { delay: 10, body: { id: "a" } } : { delay: 80, body: { id: "b" } },
+          );
+          const hook = await t.renderHook<{ data: { id: string } | null; loading: boolean; error: unknown }>(
+            (url) => t.exports.useFetch(url),
+            "/a",
+          );
+          await t.waitFor(() => t.expect(hook.result.current.loading, "loading after the first response").toBe(false));
+          await hook.rerender("/b");
+          t.expect(hook.result.current.loading, "loading while the second request is in flight").toBe(true);
+          await t.waitFor(() => t.expect(hook.result.current.data?.id, "data after the second response").toBe("b"));
+          t.expect(hook.result.current.loading, "loading after the second response").toBe(false);
+        },
+      },
+      {
         id: "stale",
         requirementId: "stale",
         label: "Ignores a slower previous request",

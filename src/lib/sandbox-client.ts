@@ -36,8 +36,15 @@ export function runTestsInFrame(payload: {
     width: "1024px",
     height: "768px",
     border: "0",
-    visibility: "hidden",
+    // Not `visibility: hidden` or `display: none`: elements inside such a frame can't take focus, so
+    // correct solutions to the focus exercises would fail. Off-screen, transparent and unclickable instead.
+    opacity: "0",
+    pointerEvents: "none",
   });
+
+  // A sandboxed (opaque-origin) frame only honours `element.focus()` once the frame itself has focus, so the
+  // focus exercises need it. Remember where the user was and put focus back afterwards.
+  const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   const budget = 10_000 + payload.checks.reduce((sum, check) => sum + (check.timeoutMs ?? 5000), 5000);
 
@@ -46,6 +53,7 @@ export function runTestsInFrame(payload: {
       window.removeEventListener("message", onMessage);
       window.clearTimeout(timer);
       iframe.remove();
+      if (previouslyFocused?.isConnected) previouslyFocused.focus({ preventScroll: true });
     };
     const timer = window.setTimeout(() => {
       cleanup();
@@ -58,6 +66,7 @@ export function runTestsInFrame(payload: {
       const message = event.data;
       if (message.type === "ready" && !started) {
         started = true;
+        iframe.focus({ preventScroll: true });
         const testMessage: ParentToSandbox = { type: "test", runId, ...payload };
         iframe.contentWindow?.postMessage(testMessage, "*");
       } else if (message.type === "testResults" && message.runId === runId) {

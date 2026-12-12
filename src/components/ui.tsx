@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { Difficulty } from "@/exercises/types";
 import type { ExerciseStatus } from "@/lib/progress";
 
@@ -59,7 +59,7 @@ export function Button({
   className,
   children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; children: ReactNode }) {
+}: ComponentProps<"button"> & { variant?: ButtonVariant; children: ReactNode }) {
   return (
     <button type="button" className={cx(buttonBase, buttonStyles[variant], className)} {...props}>
       {children}

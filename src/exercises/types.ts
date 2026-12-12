@@ -35,6 +35,7 @@ export type StaticRule =
   | { rule: "definesComponent"; name: string }
   | { rule: "definesFunction"; name: string }
   | { rule: "usesComponent"; name: string; min?: number }
+  | { rule: "componentHasKey"; name: string }
   | { rule: "usesIdentifier"; name: string }
   | { rule: "listItemsHaveKeys" }
   | { rule: "noIndexAsKey" }

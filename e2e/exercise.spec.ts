@@ -22,6 +22,15 @@ test.describe("exercise page", () => {
     await expect(page.getByRole("link", { name: /Logged in \/ logged out/ })).toBeVisible();
   });
 
+  test("submitting gives keyboard focus back to the Submit button", async ({ page }) => {
+    await page.goto(URL);
+    const submit = page.getByRole("button", { name: "Submit" });
+    await submit.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("tab", { name: /Feedback/ })).toContainText(/Not yet|Partially|Pass/, { timeout: 30_000 });
+    await expect(submit).toBeFocused();
+  });
+
   test("a wrong solution is 'Not yet' and the solution unlocks anyway", async ({ page }) => {
     await page.goto(URL);
     await page.getByRole("button", { name: "Submit" }).click();

@@ -591,6 +591,8 @@ export default function App() {
 `,
     checks: [
       { id: "defines", requirementId: "editor", label: "Defines ProfileEditor", kind: "static", rule: { rule: "definesComponent", name: "ProfileEditor" } },
+      { id: "key", requirementId: "reset", label: "Remounts ProfileEditor with a key", kind: "static", rule: { rule: "componentHasKey", name: "ProfileEditor" } },
+      { id: "no-effect", requirementId: "reset", label: "Doesn't copy the user into state with useEffect", kind: "static", rule: { rule: "usesHook", hook: "useEffect", min: 0, max: 0 } },
       {
         id: "editor",
         requirementId: "editor",
@@ -625,6 +627,11 @@ export default function App() {
           await t.click(t.screen.getByRole("button", { name: "Grace" }));
           const next = t.screen.getByLabelText(/^Name$/i) as HTMLInputElement;
           t.expect(next.value, "Name after switching to Grace").toBe("");
+          await t.type(next, "Y");
+          t.expect(next.value, "Typed value for Grace").toBe("Y");
+          await t.click(t.screen.getByRole("button", { name: "Ada" }));
+          const back = t.screen.getByLabelText(/^Name$/i) as HTMLInputElement;
+          t.expect(back.value, "Name after switching back to Ada").toBe("");
         },
       },
     ],

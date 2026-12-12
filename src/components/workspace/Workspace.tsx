@@ -107,6 +107,15 @@ export function Workspace({
     view.focus();
   }, []);
 
+  // The Submit button is disabled while checking, which drops keyboard focus to <body>. Give it back.
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const wasChecking = useRef(false);
+  useEffect(() => {
+    const focusLost = !document.activeElement || document.activeElement === document.body;
+    if (wasChecking.current && !review.checking && focusLost) submitRef.current?.focus({ preventScroll: true });
+    wasChecking.current = review.checking;
+  }, [review.checking]);
+
   const onSubmit = () => {
     setTab("feedback");
     trackEvent("submit", { exercise_id: exercise.id });
@@ -148,7 +157,7 @@ export function Workspace({
         <Button variant="ghost" onClick={() => setConfirmReset(true)} disabled={code === exercise.starterCode}>
           Reset to starter code
         </Button>
-        <Button variant="primary" onClick={onSubmit} disabled={review.checking}>
+        <Button ref={submitRef} variant="primary" onClick={onSubmit} disabled={review.checking}>
           {review.checking ? "Checking…" : "Submit"}
         </Button>
         {nextExercise ? (
