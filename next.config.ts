@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 import { SANDBOX_CSP, SANDBOX_PERMISSIONS_POLICY } from "./src/sandbox/csp";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    agentUpgrade: "security",
+  },
   cacheComponents: true,
   partialPrefetching: true,
   serverExternalPackages: ["@babel/standalone"],
