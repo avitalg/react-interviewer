@@ -72,5 +72,7 @@ The [cart reducer](/exercise/ctx-cart-reducer) is built for that conversation.
 "I drill props until it gets noisy, then I provide a narrow value. I wrap it in a hook that fails loudly outside the provider. If updates are event-like, I pair Context with \`useReducer\`."
 
 Practice path: [theme](/exercise/ctx-theme) → [auth](/exercise/ctx-auth) → [cart](/exercise/ctx-cart-reducer).
+
+Part of the [React interview questions guide](/blog/react-interview-questions): the topics interviewers ask about, each with a live coding exercise.
 `,
 };

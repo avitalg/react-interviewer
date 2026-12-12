@@ -88,5 +88,7 @@ Inner keys only need to be unique among their siblings, so two groups may both c
 "I use a stable id from the data as the key. Index is only for static lists. Filter and sort by deriving a new array during render, never by mutating state in place."
 
 Then open [Render a list of users](/exercise/lists-users) and prove it.
+
+Part of the [React interview questions guide](/blog/react-interview-questions): the topics interviewers ask about, each with a live coding exercise.
 `,
 };

@@ -87,5 +87,7 @@ Do not dodge the exercise because "TanStack Query would do this." Implement the 
 - Cleanup aborts or ignores.
 
 Work the three fetching exercises in order: [users](/exercise/fetch-users), [pagination](/exercise/fetch-pagination), [abortable search](/exercise/fetch-search-abort).
+
+Part of the [React interview questions guide](/blog/react-interview-questions): the topics interviewers ask about, each with a live coding exercise.
 `,
 };

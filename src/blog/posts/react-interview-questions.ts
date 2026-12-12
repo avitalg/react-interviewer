@@ -2,9 +2,10 @@ import type { Article } from "../types";
 
 export const post: Article = {
   slug: "react-interview-questions",
-  title: "React interview questions (with live coding practice)",
+  title: "React Interview Questions to Practice in the Browser",
+  headline: "React interview questions (with live coding practice)",
   description:
-    "The React interview questions hiring teams actually ask, grouped by topic, with live exercises you can solve in the browser.",
+    "The React interview questions that come up most, grouped by topic. Each links to a live coding exercise with instant feedback. Practice in your browser.",
   date: "2026-10-12",
   tags: ["interview", "hooks", "fundamentals"],
   relatedExercises: ["state-counter", "effects-document-title", "lists-users", "hooks-use-toggle", "fetch-users"],
@@ -27,7 +28,7 @@ export const post: Article = {
   ],
   body: `React interviews rarely stay on trivia. You will be asked to **build a small UI**, then explain why it works. The questions below are the ones that show up again and again, grouped the way interviewers actually probe them.
 
-This guide is a map, not a flashcard deck. Each section points to a live exercise on React Interviewer so you can write the code, not just reread it.
+Each section below lists the questions interviewers ask and links to a live exercise, so you can write and test the answer in your browser instead of just rereading it. **Short on time?** Start with the [counter exercise](/exercise/state-counter) (about 5 minutes), then work down the sections.
 
 ## What interviewers are really testing
 
@@ -60,6 +61,8 @@ Almost every live coding round starts with state:
 - When should you pass an updater function (\`setCount(c => c + 1)\`) instead of the next value?
 - How do you keep related values in one state object vs several \`useState\` calls?
 
+Deep dive: [useState vs useReducer vs useRef](/blog/usestate-vs-usereducer-vs-useref).
+
 Practice the [counter](/exercise/state-counter) until increment, decrement, and a floor of zero are muscle memory. Then do the [todo list](/exercise/state-todo-list): add, toggle, and delete without mutating the array.
 
 A common trap is treating derived values as state. If you can compute it from existing state (filtered items, a total, a disabled flag), compute it during render.
@@ -73,6 +76,8 @@ This is where interviews get sharp. You should be able to explain:
 - Cleanup runs before the next effect and on unmount.
 - An effect with missing deps, or with deps that change every render, is a bug waiting to happen.
 
+Deep dives: [useEffect interview questions](/blog/useeffect-interview-questions) and the [useEffect cleanup function guide](/blog/react-useeffect-cleanup-function).
+
 Walk through [syncing \`document.title\`](/exercise/effects-document-title), then a [countdown](/exercise/effects-countdown) and a [stopwatch](/exercise/effects-stopwatch). If you cannot explain why the interval is created in an effect and cleared in cleanup, keep practicing that pair.
 
 ## Lists, keys, and forms
@@ -81,6 +86,8 @@ Two classics:
 
 - Why shouldn't you use the array index as a \`key\` when the list can reorder, filter, or delete?
 - What is a controlled input, and why do \`value\` and \`onChange\` go together?
+
+Deep dives: [why index as key fails](/blog/react-list-keys) and [controlled vs uncontrolled components](/blog/controlled-vs-uncontrolled-components).
 
 Keys tell React which child is which across renders. Indexes lie when items move. Practice [rendering users with stable ids](/exercise/lists-users) and a [filterable list](/exercise/lists-filter).
 
@@ -94,6 +101,8 @@ Once the basics are solid, expect:
 - When is Context better than prop drilling, and when is it worse?
 - What problem do \`React.memo\`, \`useMemo\`, and \`useCallback\` each solve?
 
+Deep dives: [custom hooks interview questions](/blog/custom-hooks-interview-questions), the [Context API guide](/blog/react-context-api-interview), and [memo vs useMemo vs useCallback](/blog/react-memo-usememo-usecallback).
+
 Good follow-up exercises: [useToggle](/exercise/hooks-use-toggle), a [theme context](/exercise/ctx-theme), and [memoized rows](/exercise/perf-memo-row). Do not sprinkle memoization on every function. Use it when a child is expensive or when a callback is a dependency of \`memo\` or an effect.
 
 ## Data fetching
@@ -103,6 +112,8 @@ A mid-level interview often ends with fetch:
 - Show loading and error UI.
 - Fetch in an effect (or explain a data library) and clean up.
 - Avoid race conditions when the query changes quickly.
+
+Deep dive: [data fetching in React interviews](/blog/react-data-fetching-interview).
 
 The [user list fetch](/exercise/fetch-users) covers loading, error, and retry. The [search-with-abort](/exercise/fetch-search-abort) exercise is the one that separates people who have shipped search boxes from people who have only read about them.
 

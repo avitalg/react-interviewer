@@ -342,5 +342,7 @@ Return a function from \`useEffect\` whenever setup creates work React cannot se
 | \`IntersectionObserver\` | \`observer.disconnect()\` |
 
 Last updated October 19, 2026. Written by [React Interviewer](/) for React 19. For more on when *not* to reach for an effect, start with [10 React concepts](/blog/10-react-concepts) and the official [synchronizing with Effects](https://react.dev/learn/synchronizing-with-effects) guide.
+
+Preparing for an interview? See the [React interview questions guide](/blog/react-interview-questions) for the other topics interviewers cover.
 `,
 };

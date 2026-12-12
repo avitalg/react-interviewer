@@ -65,5 +65,7 @@ Either is fine. Say which UX you chose. Disable submit when the derived form is 
 "I use controlled inputs so the value, the validation, and the rest of the UI share one state. Uncontrolled is for DOM-only fields or third-party widgets. I never mutate the input through the DOM when React is driving it."
 
 Then complete [live greeting](/exercise/forms-live-greeting) and [signup](/exercise/forms-signup) under a timer.
+
+Part of the [React interview questions guide](/blog/react-interview-questions): the topics interviewers ask about, each with a live coding exercise.
 `,
 };

@@ -67,5 +67,7 @@ Do not put the visible count in a ref and then \`forceUpdate\`. If the user shou
 - You can compute it from props/state → **nothing**. Derive it.
 
 Say that out loud, then write the component. The choice is the interview as much as the syntax.
+
+Part of the [React interview questions guide](/blog/react-interview-questions): the topics interviewers ask about, each with a live coding exercise.
 `,
 };

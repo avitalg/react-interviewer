@@ -73,5 +73,7 @@ This is a good moment to say: the ref update runs in an effect, so during render
 "I extract a hook when two components share the same state transitions. I keep the return value boring, stabilize callbacks, and put timers and listeners in effects with cleanup."
 
 Then write [useToggle](/exercise/hooks-use-toggle), [useLocalStorage](/exercise/hooks-use-local-storage), and [useDebounce](/exercise/hooks-use-debounce) without looking at notes.
+
+Part of the [React interview questions guide](/blog/react-interview-questions): the topics interviewers ask about, each with a live coding exercise.
 `,
 };
