@@ -41,10 +41,12 @@ export function useLivePreview(code: string, mockApi?: string) {
   const frameElements = useRef(new Map<number, HTMLIFrameElement>());
   const framesRef = useRef(frames);
   const visibleRef = useRef(visibleId);
+  const latestCodeRef = useRef(debouncedCode);
   useEffect(() => {
     framesRef.current = frames;
     visibleRef.current = visibleId;
-  }, [frames, visibleId]);
+    latestCodeRef.current = debouncedCode;
+  }, [frames, visibleId, debouncedCode]);
 
   useEffect(() => {
     let cancelled = false;
@@ -80,8 +82,11 @@ export function useLivePreview(code: string, mockApi?: string) {
       } else if (message.type === "rendered" && message.runId === run.id) {
         setVisibleId(run.id);
         setFrames((current) => current.filter((frame) => frame.id >= run.id));
-        setError(null);
-        setProcessedCode(run.code);
+        // A frame that finishes after a newer compile already failed must not hide that newer error.
+        if (run.code === latestCodeRef.current) {
+          setError(null);
+          setProcessedCode(run.code);
+        }
       } else if (message.type === "error" && message.runId === run.id) {
         // A replaced iframe can still post delayed window.onerror while it unloads.
         if (visibleRef.current !== null && run.id < visibleRef.current) return;
