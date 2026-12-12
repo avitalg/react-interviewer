@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { GA_MEASUREMENT_ID, gaInitScript } from "@/lib/ga";
+import { gaInitScript } from "@/lib/ga";
 import { getSiteUrl } from "@/lib/site";
 import { themeInitScript } from "@/lib/theme-script";
 import "./globals.css";
@@ -54,7 +54,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-        <script async src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`} />
         <script dangerouslySetInnerHTML={{ __html: gaInitScript }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
