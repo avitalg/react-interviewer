@@ -255,5 +255,7 @@ You learn these concepts by writing them, not by reading about them. Work throug
 On React Interviewer, every exercise linked above runs in a live editor with a preview beside it. Submit your solution to get feedback on each requirement, plus a minimal fix you can apply to your own code.
 
 If you want a tighter interview checklist instead of this map, start with [Top 5 things you need to know before a React interview](/blog/top-5-react-interview), then use [How to prepare for a React coding interview](/blog/react-coding-interview-prep) as a week-by-week plan.
+
+Part of the [React interview questions guide](/blog/react-interview-questions): the topics interviewers ask about, each with a live coding exercise.
 `,
 };

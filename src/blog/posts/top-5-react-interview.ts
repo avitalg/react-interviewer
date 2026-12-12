@@ -182,5 +182,7 @@ On React Interviewer, each exercise runs in a live editor with a preview next to
 Once these five feel easy, move on to [Context](/blog/react-context-api-interview), [custom hooks](/blog/custom-hooks-interview-questions) and [performance](/blog/react-memo-usememo-usecallback), which come up more in mid-level and senior rounds.
 
 If you want a week-by-week plan instead of a checklist, use [How to prepare for a React coding interview](/blog/react-coding-interview-prep).
+
+Part of the [React interview questions guide](/blog/react-interview-questions): the topics interviewers ask about, each with a live coding exercise.
 `,
 };

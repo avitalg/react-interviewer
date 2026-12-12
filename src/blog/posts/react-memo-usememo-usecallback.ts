@@ -77,5 +77,7 @@ Premature memoization is a smell. If the list has ten cheap rows, a parent re-re
 A senior-sounding close: "I would profile or at least have a reason — a known expensive child, or a callback that is a dependency. I would not wrap every handler."
 
 Then prove the reason in [memo rows](/exercise/perf-memo-row), [useMemo filter](/exercise/perf-usememo-filter), and [useCallback todos](/exercise/perf-usecallback).
+
+Part of the [React interview questions guide](/blog/react-interview-questions): the topics interviewers ask about, each with a live coding exercise.
 `,
 };

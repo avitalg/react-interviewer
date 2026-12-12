@@ -164,5 +164,7 @@ Start with one of each:
 For the reason the fundamentals still matter once the draft is free, read [why learn React in the AI era](/blog/react-interview-in-the-ai-era). For a week-by-week plan, use [how to prepare for a React coding interview](/blog/react-coding-interview-prep).
 
 Last updated December 12, 2026.
+
+Part of the [React interview questions guide](/blog/react-interview-questions): the topics interviewers ask about, each with a live coding exercise.
 `,
 };

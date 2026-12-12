@@ -120,5 +120,7 @@ Do these in order and explain each out loud:
 4. [Search fetch with abort](/exercise/fetch-search-abort)
 
 When those four feel boring, you are ready for the \`useEffect\` round.
+
+Part of the [React interview questions guide](/blog/react-interview-questions): the topics interviewers ask about, each with a live coding exercise.
 `,
 };
