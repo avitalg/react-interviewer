@@ -52,9 +52,9 @@ export function ArticleToc({ source }: { source: string }) {
   return (
     <nav aria-label="On this page" className="rounded-lg border border-border bg-surface px-4 py-3">
       <p className="mb-2 font-mono text-[11px] tracking-wide text-muted uppercase">On this page</p>
-      <ol className="space-y-1.5">
+      <ol className="sm:columns-2 sm:gap-8">
         {headings.map((heading) => (
-          <li key={heading.id}>
+          <li key={heading.id} className="break-inside-avoid py-0.5">
             <a href={`#${heading.id}`} className="text-sm text-muted transition hover:text-fg">
               {heading.text.replace(/`/g, "")}
             </a>
