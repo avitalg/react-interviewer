@@ -7,7 +7,7 @@ import { Inline, RichText, cx } from "@/components/ui";
 function RequirementIcon({ status }: { status?: RequirementStatus }) {
   if (status === "pass") {
     return (
-      <span className="mt-0.5 text-emerald-500" aria-label="Passed">
+      <span className="mt-0.5 text-emerald-500" role="img" aria-label="Passed">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
           <path d="M20 6 9 17l-5-5" />
         </svg>
@@ -16,7 +16,7 @@ function RequirementIcon({ status }: { status?: RequirementStatus }) {
   }
   if (status === "fail") {
     return (
-      <span className="mt-0.5 text-rose-500" aria-label="Not met">
+      <span className="mt-0.5 text-rose-500" role="img" aria-label="Not met">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
           <path d="M18 6 6 18M6 6l12 12" />
         </svg>
@@ -24,7 +24,7 @@ function RequirementIcon({ status }: { status?: RequirementStatus }) {
     );
   }
   return (
-    <span className="mt-0.5 text-muted" aria-label={status === "unverified" ? "Not checked automatically" : "Not checked yet"}>
+    <span className="mt-0.5 text-muted" role="img" aria-label={status === "unverified" ? "Not checked automatically" : "Not checked yet"}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
         <circle cx="12" cy="12" r="8" />
       </svg>
@@ -56,7 +56,12 @@ export function TaskPanel({
           <path d="m6 9 6 6 6-6" />
         </svg>
       </summary>
-      <div className="max-h-[38vh] space-y-5 overflow-auto px-6 pb-5 text-sm leading-relaxed text-muted">
+      <div
+        className="max-h-[38vh] space-y-5 overflow-auto px-6 pb-5 text-sm leading-relaxed text-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+        role="region"
+        aria-label="Task details"
+        tabIndex={0}
+      >
         <RichText text={exercise.description} />
         <div>
           <h3 className="mb-3 text-xs font-semibold tracking-wide text-fg uppercase">Requirements</h3>

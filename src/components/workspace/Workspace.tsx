@@ -204,8 +204,8 @@ export function Workspace({
 
   const output = (
     <div className="flex h-full min-h-0 flex-col bg-surface">
-      <div className="flex items-center justify-between border-b border-border px-4" role="tablist" aria-label="Output">
-        <div className="flex">
+      <div className="flex items-center justify-between border-b border-border px-4">
+        <div className="flex" role="tablist" aria-label="Output">
           <TabButton active={tab === "preview"} onClick={() => setTab("preview")}>
             Preview
           </TabButton>
@@ -216,10 +216,10 @@ export function Workspace({
                 className={cx(
                   "ml-1.5 rounded px-1.5 text-[10px]",
                   review.report.verdict === "pass"
-                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                    ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400"
                     : review.report.verdict === "partial"
-                      ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                      : "bg-rose-500/15 text-rose-600 dark:text-rose-400",
+                      ? "bg-amber-500/15 text-amber-800 dark:text-amber-400"
+                      : "bg-rose-500/15 text-rose-700 dark:text-rose-400",
                 )}
               >
                 {verdictLabel[review.report.verdict]}

@@ -73,7 +73,7 @@ export function Preview({
 function ErrorDetails({ error }: { error: PreviewError }) {
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2 text-sm font-semibold text-rose-600 dark:text-rose-400">
+      <div className="flex items-center gap-2 text-sm font-semibold text-rose-700 dark:text-rose-400">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
           <circle cx="12" cy="12" r="10" />
           <path d="M12 8v4M12 16h.01" />

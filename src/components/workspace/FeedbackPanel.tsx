@@ -13,17 +13,17 @@ import { SuggestedNext } from "./SuggestedNext";
 const verdictStyles: Record<Verdict, { box: string; title: string; blurb: string }> = {
   pass: {
     box: "border-emerald-500/40 bg-emerald-500/10",
-    title: "text-emerald-600 dark:text-emerald-400",
+    title: "text-emerald-800 dark:text-emerald-400",
     blurb: "All requirements are met. Nice work.",
   },
   partial: {
     box: "border-amber-500/40 bg-amber-500/10",
-    title: "text-amber-600 dark:text-amber-400",
+    title: "text-amber-800 dark:text-amber-400",
     blurb: "You're close. Some requirements still need work.",
   },
   "not-yet": {
     box: "border-rose-500/40 bg-rose-500/10",
-    title: "text-rose-600 dark:text-rose-400",
+    title: "text-rose-700 dark:text-rose-400",
     blurb: "Most requirements aren't met yet.",
   },
 };
@@ -90,7 +90,12 @@ export function FeedbackPanel({
   );
 
   return (
-    <div className="h-full space-y-6 overflow-auto px-6 py-5 text-sm">
+    <div
+      className="h-full space-y-6 overflow-auto px-6 py-5 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+      role="region"
+      aria-label="Review details"
+      tabIndex={0}
+    >
       <div className={cx("rounded-lg border p-4", style.box)} role="status">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className={cx("text-lg font-semibold", style.title)}>{verdictLabel[report.verdict]}</div>
@@ -211,7 +216,7 @@ export function FeedbackPanel({
                 <span
                   className={cx(
                     "mt-0.5 h-fit shrink-0 rounded px-1.5 font-mono text-[10px] leading-4",
-                    note.severity === "warning" ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+                    note.severity === "warning" ? "bg-amber-500/15 text-amber-800 dark:text-amber-300" : "bg-sky-500/15 text-sky-700 dark:text-sky-300",
                   )}
                 >
                   {note.line ? `L${note.line}` : note.severity}

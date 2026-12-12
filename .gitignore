@@ -43,3 +43,7 @@ next-env.d.ts
 # sandbox build output
 /public/sandbox/vendor
 /public/sandbox/runtime.js
+
+# playwright
+/test-results/
+/playwright-report/
