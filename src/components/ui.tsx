@@ -8,9 +8,9 @@ export function cx(...classes: (string | false | null | undefined)[]) {
 }
 
 const difficultyStyles: Record<Difficulty, string> = {
-  Easy: "text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10",
-  Medium: "text-amber-600 dark:text-amber-400 border-amber-500/30 bg-amber-500/10",
-  Hard: "text-rose-600 dark:text-rose-400 border-rose-500/30 bg-rose-500/10",
+  Easy: "text-emerald-800 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10",
+  Medium: "text-amber-800 dark:text-amber-400 border-amber-500/30 bg-amber-500/10",
+  Hard: "text-rose-700 dark:text-rose-400 border-rose-500/30 bg-rose-500/10",
 };
 
 export function DifficultyBadge({ difficulty }: { difficulty: Difficulty }) {
@@ -28,8 +28,8 @@ export function DifficultyBadge({ difficulty }: { difficulty: Difficulty }) {
 
 const statusStyles: Record<ExerciseStatus, { label: string; className: string; dot: string }> = {
   "not-started": { label: "Not started", className: "text-muted", dot: "bg-zinc-400 dark:bg-zinc-600" },
-  "in-progress": { label: "In progress", className: "text-sky-600 dark:text-sky-400", dot: "bg-sky-500" },
-  solved: { label: "Solved", className: "text-emerald-600 dark:text-emerald-400", dot: "bg-emerald-500" },
+  "in-progress": { label: "In progress", className: "text-sky-700 dark:text-sky-400", dot: "bg-sky-500" },
+  solved: { label: "Solved", className: "text-emerald-800 dark:text-emerald-400", dot: "bg-emerald-500" },
 };
 
 export function StatusPill({ status }: { status: ExerciseStatus }) {

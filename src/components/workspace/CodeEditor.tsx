@@ -11,8 +11,23 @@ import { useTheme } from "@/lib/theme";
 
 const lightTheme = EditorView.theme({
   "&": { backgroundColor: "var(--surface)" },
+  // The default light active-line tint drops some token colors under 4.5:1.
+  "&.cm-editor .cm-activeLine": { backgroundColor: "transparent" },
+  "&.cm-editor .cm-activeLineGutter": { backgroundColor: "transparent" },
   ".cm-gutters": { backgroundColor: "var(--surface)", borderRight: "1px solid var(--border)", color: "var(--muted)" },
 });
+
+// oneDark's active line and line numbers are just under 4.5:1 against the editor background.
+const darkContrastTheme = EditorView.theme(
+  {
+    // "&.cm-editor" raises specificity above oneDark's own rules, whatever the extension order.
+    "&.cm-editor": { backgroundColor: "#1f2329" },
+    "&.cm-editor .cm-activeLine": { backgroundColor: "transparent" },
+    "&.cm-editor .cm-activeLineGutter": { backgroundColor: "transparent" },
+    "&.cm-editor .cm-gutters": { backgroundColor: "#1f2329", color: "#a0a8b8" },
+  },
+  { dark: true },
+);
 
 const spacingTheme = EditorView.theme({
   ".cm-content": { padding: "10px 0" },
@@ -52,9 +67,10 @@ export function CodeEditor({
           },
         },
       ]),
-      EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
+      // tabindex lets axe (and read-only editors) treat the scrollable editor as keyboard reachable.
+      EditorView.contentAttributes.of({ "aria-label": ariaLabel, tabindex: "0" }),
       spacingTheme,
-      ...(theme === "light" ? [lightTheme] : []),
+      ...(theme === "light" ? [lightTheme] : [darkContrastTheme]),
     ],
     [theme, ariaLabel, onSave],
   );

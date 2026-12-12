@@ -15,7 +15,7 @@ export function ThemeToggle() {
         trackEvent("theme_change", { theme: next });
       }}
       className="inline-flex h-8 items-center gap-2 rounded-md border border-border bg-surface px-2.5 text-xs text-muted transition hover:text-fg"
-      aria-label={`Switch to ${next} theme`}
+      aria-label={`${theme === "dark" ? "Dark" : "Light"} theme, switch to ${next}`}
       title={`Switch to ${next} theme`}
     >
       {theme === "dark" ? (
