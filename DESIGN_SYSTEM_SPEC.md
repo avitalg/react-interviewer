@@ -29,28 +29,30 @@ Route: `/design-system/[id]`. First page: `/design-system/autocomplete`.
 │  Empty · Typing · Selected · No matches · Loading       │
 ├──────────────────────────────────────────────────────────┤
 │ UI components     textarea                               │
-│ API               textarea                               │
 │ Data model        textarea                               │
+│ API               textarea                               │
 │                                                          │
 │ [ Submit ]   [ See answer ]  (disabled until submit)     │
 │                                                          │
 │ This reads as a junior-level answer.                     │
-│ UI components Mid · API Senior · Data model Junior       │
+│ UI components Mid · Data model Junior · API Senior       │
 │ Why, tied to what they wrote, and what would move it up. │
 └──────────────────────────────────────────────────────────┘
 ```
 
 The image stays put when the examples open, so the picture is still there while reading one. There is no Solution tab. The three fields, Submit, the placement, and **See answer** share one page.
 
+The sections follow the RADIO framework from the GreatFrontEnd front end system design playbook (Requirements, Architecture, Data model, Interface, Optimizations). A single component question needs three of the five: architecture, data model, and interface, in that order. Requirements and optimizations are not fields. A candidate who states a requirement or raises an optimization is credited in the section where it appears. The server is a black box.
+
 Three stacked fields, in this order:
 
-| Section | What the candidate writes | Field hint |
+| Section | RADIO step | What the candidate writes |
 | --- | --- | --- |
-| UI components | The pieces and how they nest. What the user sees. | Name the components and how they nest. |
-| API | The props. What the parent controls. | List the props. Say what is controlled. |
-| Data model | The types, and the state that changes while typing and selecting. | Describe the types and the state that changes as the user types and selects. |
+| UI components | Architecture | Each component, what it is responsible for, how they nest, where state lives, and whether computation (filtering) is on the client or the server. |
+| Data model | Data model | Each entity or field with its type, its source (server-originated, client-persisted, or ephemeral), and the component that owns it. |
+| API | Interface | Component props grouped as data, callbacks, configuration, and render slots, plus any server request: method, path, parameters, and response. |
 
-Hints are placeholders, not starter text. A filled-in template becomes a fake right answer.
+Hints sit under each label and are linked with `aria-describedby`. They say what to cover, not what the answer is. A filled-in template becomes a fake right answer.
 
 Fields are plain multiline text, monospace, spellcheck off. People will paste TypeScript sketches and short prose. This is not the code editor: nothing is compiled, formatted, or checked.
 
@@ -165,171 +167,15 @@ Authors use this for every prompt. The reviewer uses the same ladder as the rubr
 
 The overall level is the lowest of the three section levels. A senior-shaped API with a junior data model is junior overall.
 
-**Junior.** Names the visible pieces, a small props list, and the obvious state: the text in the field and the selected value. Covers the happy path in the picture. Does not cover accessibility, controlled versus uncontrolled as a distinction, or async.
+The full rubric, per section, lives in `ladder` in `src/lib/design-review.ts`. In short:
 
-**Mid.** Options are objects. The text in the field and the selection are different state. Names loading, empty, and disabled. Keyboard highlight, and the combobox / listbox / option roles. Filtering is either inside the component or passed in, and the answer says which.
-
-**Senior.** Generic over the option type. Selection, input text, and open are independently controlled, with uncontrolled defaults mentioned. Async results can go stale, and the answer says how they are dropped. The list is portaled and can flip. A long list is virtualized. Highlight is stored by id, not by index. Says what they would take from a combobox primitive instead of rebuilding.
+- **Junior.** Names the pieces and the obvious state. Does not say what each piece is responsible for, where data comes from, or how props differ in purpose.
+- **Mid.** Components have stated responsibilities. Each field has a type, a source, and an owner. Props are grouped by purpose, and a fetched list has a request with parameters and a response.
+- **Senior.** Behavior is split from presentation and data access from the view. Request state is tied to the query that produced it, with a rule for stale responses. The API is generic, has render slots, and its server contract paginates and handles aborts. Says what they would take from an existing primitive instead of rebuilding.
 
 ## Autocomplete
 
-`id`: `autocomplete`. Title: **Autocomplete**.
-
-Brief, under the title:
-
-> Design the autocomplete in the picture. Someone types, a list of matches opens, they move through it with the keyboard or the pointer, and choosing a row fills the field and closes the list. Write the components, the props, and the data model. There is no single correct design.
-
-Single select. The list is cities. Free-text "create a city" and multi-select chips are follow-ups inside the senior note, not extra frames.
-
-### Junior example
-
-**UI components**
-
-- `Autocomplete` renders the label, the text input, and the dropdown.
-- Each row can be an `<li>` inside that component. A separate `Option` is only worth it if the row grows past plain text.
-
-The dropdown is rendered only while it is open.
-
-**API**
-
-```ts
-type AutocompleteProps = {
-  label: string;
-  placeholder?: string;
-  options: string[];
-  value: string | null;
-  onChange: (value: string | null) => void;
-};
-```
-
-`options` is the full list. The component keeps the typed text and filters internally. `value` is the chosen string, or `null`.
-
-**Data model**
-
-```ts
-type AutocompleteState = {
-  query: string;
-  isOpen: boolean;
-  selected: string | null;
-};
-```
-
-The visible rows are derived: `options.filter((option) => option.toLowerCase().includes(query.toLowerCase()))`. They are not stored.
-
-**What this level leaves open.** Strings fall over once an option needs an id, a disabled flag, or a label that differs from the value. The typed text and the selection are easy to tangle: after choosing San Francisco, is `query` the label or still `"san"`? Keyboard highlight, empty, and loading are not in this answer. A follow-up is usually "the user arrowed down and pressed Enter."
-
-### Mid example
-
-**UI components**
-
-- `Autocomplete` owns open, highlight, and filtering, and composes the pieces below.
-- `AutocompleteInput` is the text field.
-- `AutocompleteList` is the popup. It shows options, or a loading row, or "No cities found".
-- `AutocompleteOption` is one row and knows whether it is highlighted.
-
-The input is a `combobox`, the popup is a `listbox`, each row is an `option`. ArrowUp and ArrowDown move the highlight, Enter selects, Escape closes. Disabled rows stay visible and are skipped by the highlight.
-
-**API**
-
-```ts
-type Option = { id: string; label: string; disabled?: boolean };
-
-type AutocompleteProps = {
-  label: string;
-  options: Option[];
-  value: string | null;
-  onChange: (id: string | null) => void;
-  inputValue: string;
-  onInputChange: (value: string) => void;
-  loading?: boolean;
-  disabled?: boolean;
-  placeholder?: string;
-};
-```
-
-The parent owns the selected id and the input text, because they differ: while the field says `san`, nothing is selected yet; after a choice, the field shows the label. `loading` replaces the filtered rows with a loading row so a slow list is not shown as if it were the answer.
-
-**Data model**
-
-```ts
-type AutocompleteState = {
-  inputValue: string;
-  selectedId: string | null;
-  isOpen: boolean;
-  highlightedIndex: number; // into the visible options, or -1
-};
-```
-
-The filtered list is derived from `options` and `inputValue`. `highlightedIndex` resets to `0` when the query or the visible list changes.
-
-**What this level leaves open.** An index goes stale when a new result set arrives. A senior follow-up is an async search: who fetches, what happens when an older response lands last, and where the popup renders if a parent has `overflow: hidden`. Another is a list of thousands of cities.
-
-### Senior example
-
-**UI components**
-
-Behavior and markup are split. A headless hook or context owns the state machine (open, highlight, select, typeahead). The visual pieces read from it:
-
-- `Autocomplete` provides that context.
-- `AutocompleteInput`, `AutocompleteList`, `AutocompleteOption`.
-- `AutocompleteList` renders in a portal, anchored to the input, and flips above the field when there is no room below.
-- `AutocompleteEmpty`, `AutocompleteLoading`, and `AutocompleteGroup` for a section label such as "Popular".
-- A long list virtualizes rows. The highlight is an option id, so it does not depend on which DOM nodes are mounted.
-
-**API**
-
-```ts
-type AutocompleteProps<T> = {
-  options: T[];
-  getOptionLabel: (option: T) => string;
-  getOptionValue: (option: T) => string;
-  getOptionDisabled?: (option: T) => boolean;
-
-  value: string | null;
-  onChange: (value: string | null, option: T | null) => void;
-  inputValue: string;
-  onInputChange: (value: string) => void;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-
-  loading?: boolean;
-  filterOptions?: (options: T[], query: string) => T[];
-
-  renderOption?: (
-    option: T,
-    state: { highlighted: boolean; selected: boolean },
-  ) => ReactNode;
-  name?: string;
-};
-```
-
-`defaultValue` and `defaultInputValue` exist for a simple form, but the answer leads with the controlled shape. `onInputChange` fires when the user types. Writing the selected label back into the field is a different path, so a parent that fetches on input does not refetch on select.
-
-Pass `filterOptions` when the component filters a client list. Omit it when the server already filtered: the rows in `options` are the rows to show. `name` submits the selected value with the form. `renderOption` is the extension point for a row that is more than a label.
-
-**Data model**
-
-```ts
-type RequestState<T> =
-  | { status: "idle" }
-  | { status: "loading"; query: string }
-  | { status: "success"; query: string; options: T[] }
-  | { status: "error"; query: string; message: string };
-
-type AutocompleteState<T> = {
-  inputValue: string;
-  selectedValue: string | null;
-  open: boolean;
-  highlightedValue: string | null;
-  request: RequestState<T>;
-};
-```
-
-Highlight is an id. A response whose `query` is not the current `inputValue` is ignored, or the request is aborted in an effect cleanup. Choosing an option sets `selectedValue`, copies the label into `inputValue`, closes the list, and does not start a fetch.
-
-Client-provided `options` stay props. They are not copied into state. Async options live on `request`, so loading, error, and "these rows belong to this query" are one value.
-
-**What this level leaves open.** Say out loud that the keyboard and ARIA state machine should come from a combobox primitive, and that the design-system work is the visual layer plus this async contract. Rebuilding roving focus is how this interview runs out of time. Multi-select, creating a new option, and grouped virtualization are the product follow-ups, each one a change to the data model rather than a new component from scratch.
+Brief, figure, and section hints: `src/design-system/prompts/autocomplete.ts`. Example answers at all three levels: `src/design-system/prompts/autocomplete-examples.ts`. They are written to the ladder above, in the order UI components, Data model, API, and each ends with a note on what that level leaves open. They are the source of truth, so this document does not repeat them.
 
 ## Placement
 
@@ -443,13 +289,13 @@ Same page, same three sections, same three levels. Do not build these in the fir
 - `/design-system` lists Autocomplete and links to `/design-system/autocomplete`. The header and the home block do the same.
 - The prompt page shows the brief, the city figure, the five state frames, and the three empty fields.
 - Submit is disabled while any field is empty or whitespace. It enables once all three have text.
-- After a successful submit, the placement shows an overall level and a level for UI components, API, and Data model. The overall level is the lowest of the three. The placement does not contain the example answers.
+- After a successful submit, the placement shows an overall level and a level for UI components, Data model, and API. The overall level is the lowest of the three. The placement does not contain the example answers.
 - **See answer** is disabled before the first submit. The examples are not in the page until the candidate clicks it. A reload does not reopen them. Closing it hides them again.
 - Editing a field after a placement shows "Submit again to update your level" and hides the examples until the next **See answer** click.
 - When AI review is off, or the request fails, the submit still unlocks **See answer**, and the placement says the level could not be placed.
 - Opening the examples or switching level does not change the draft text. The review does not rewrite it either.
 - Typing in any field survives a reload. Reset clears the draft and the placement, and the index returns to Not started.
-- The opened examples show junior first, then mid, then senior, each with UI components, API, Data model, and "What this level leaves open".
+- The opened examples show junior first, then mid, then senior, each with UI components, Data model, API, and "What this level leaves open".
 - The page does not say correct, incorrect, pass, fail, or solved.
 - A coding exercise still reports its own status. Opening or submitting a design prompt does not change it.
 - Light and dark both render the figure with readable text and a visible highlight.

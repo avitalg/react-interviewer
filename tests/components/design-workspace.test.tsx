@@ -52,6 +52,15 @@ describe("PromptWorkspace", () => {
     vi.stubGlobal("fetch", vi.fn());
   });
 
+  it("asks for architecture, then data model, then interface, each with a hint", () => {
+    render(<PromptWorkspace prompt={autocompletePrompt} />);
+
+    const boxes = screen.getAllByRole("textbox");
+    expect(boxes.map((box) => box.id)).toEqual(["autocomplete-ui", "autocomplete-data", "autocomplete-api"]);
+    expect(screen.getByLabelText("Data model")).toHaveAccessibleDescription(/server or starts on the client/i);
+    expect(screen.getByLabelText("API")).toHaveAccessibleDescription(/method, path, parameters/i);
+  });
+
   it("keeps submit and the example locked until every field has text and the answer is submitted", async () => {
     const user = userEvent.setup();
     render(<PromptWorkspace prompt={autocompletePrompt} />);

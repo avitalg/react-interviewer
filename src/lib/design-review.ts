@@ -24,28 +24,41 @@ const placementSchema = z.object({
 
 const instructions = `You place a design-system interview answer on a ladder: junior, mid, or senior.
 
-Score UI components, API, and data model separately. The overall level is the lowest of those three. A senior API with a junior data model is junior overall.
+The interview follows the RADIO framework for front end system design. Three parts are written here: the architecture (UI components and their responsibilities), the data model (entities, fields, where each comes from, which component owns it), and the interfaces (component props, plus any server request). Requirements and deep-dive optimizations are not separate sections, so credit a requirement the candidate states or an optimization they raise inside the section where it appears.
+
+Score UI components, data model, and API separately. The overall level is the lowest of those three. A senior API with a junior data model is junior overall.
+
+The server is a black box. Do not reward database schemas, framework or CSS-library debates, tooling, or logging. Do reward naming where computation happens (client or server), where state lives, and the trade-off the candidate chose.
 
 Several different designs can share a level. Do not say the answer is correct, incorrect, a pass, or a fail.
 
 The example answers are calibration only. Do not quote them, paraphrase them, or copy their type names into summary or moveUp. Talk about what the candidate wrote.`;
 
-const ladder = `Junior. Names the visible pieces, a small props list, and the obvious state: the text in the field and the selected value. Covers the happy path in the picture. Does not cover accessibility, controlled versus uncontrolled as a distinction, or async.
+const ladder = `UI components (architecture)
+- Junior. Names the visible pieces and what they render. Does not say what each is responsible for, or where state lives.
+- Mid. Each component has a stated responsibility (separation of concerns). Says what is view-local state and what the parent owns. Says whether filtering is client-side or server-side, and why.
+- Senior. Separates behavior from presentation (a headless hook or context versus visual pieces). Places the data-fetching and cache concern in its own layer rather than in the view. Names the popup's rendering concerns (portal, flip, long lists) and says what they would take from an existing combobox primitive instead of rebuilding.
 
-Mid. Options are objects. The text in the field and the selection are different state. Names loading, empty, and disabled. Keyboard highlight, and the combobox / listbox / option roles. Filtering is either inside the component or passed in, and the answer says which.
+Data model
+- Junior. Lists the state (typed text, open, selected) with little more than names. Does not separate data that comes from the server from data that starts on the client.
+- Mid. Each field has a type, a source (server-originated, client-persisted, or ephemeral), and an owner. Separates the typed text from the selected value. Models the option as an object with an id. Derived data is derived, not stored.
+- Senior. Everything mid has, plus request state as one value (idle, loading, success, error) tied to the query that produced it, highlight stored by id, and a stated rule for what happens when a stale response lands. Says what is cached and by what key.
 
-Senior. Generic over the option type. Selection, input text, and open are independently controlled, with uncontrolled defaults mentioned. Async results can go stale, and the answer says how they are dropped. The list is portaled and can flip. A long list is virtualized. Highlight is stored by id, not by index. Says what they would take from a combobox primitive instead of rebuilding.`;
+API
+- Junior. A props list with data and an onChange callback. No distinction between kinds of props. No server request, or an unspecified one.
+- Mid. Props are grouped by purpose (data, callbacks, configuration like disabled or loading). Says what the parent controls versus what the component controls. If the list is fetched, gives the request: method, path, parameters, and response shape.
+- Senior. Generic over the option type. Selection, input text, and open are independently controlled, with uncontrolled defaults mentioned. Includes render or slot props and says why. The server contract has a limit and a cursor or equivalent, and says how aborted or out-of-order responses are handled. Distinguishes onInputChange (the user typed) from onChange (the user chose).`;
 
 function formatExample(level: DesignLevel, answer: { ui: string; api: string; data: string; leavesOpen: string }): string {
   return `### ${level}
 UI components:
 ${answer.ui}
 
-API:
-${answer.api}
-
 Data model:
 ${answer.data}
+
+API:
+${answer.api}
 
 What this level leaves open:
 ${answer.leavesOpen}`;
@@ -73,11 +86,11 @@ ${exampleText}
 ### UI components
 ${request.ui}
 
-### API
-${request.api}
-
 ### Data model
-${request.data}`,
+${request.data}
+
+### API
+${request.api}`,
     output: Output.object({ schema: placementSchema }),
     maxRetries: 1,
     abortSignal: AbortSignal.timeout(55_000),

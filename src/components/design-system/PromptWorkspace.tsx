@@ -207,10 +207,13 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
             <label htmlFor={`${prompt.id}-${section.id}`} className="text-sm font-medium">
               {section.title}
             </label>
+            <p id={`${prompt.id}-${section.id}-hint`} className="text-xs leading-relaxed text-muted">
+              {section.hint}
+            </p>
             <Textarea
               id={`${prompt.id}-${section.id}`}
               value={shown[section.id]}
-              placeholder={section.hint}
+              aria-describedby={`${prompt.id}-${section.id}-hint`}
               spellCheck={false}
               onChange={(event) => updateField(section.id, event.target.value)}
             />
@@ -261,8 +264,8 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
             <h2 className="text-base font-semibold">This reads as a {shown.assessment.overall}-level answer.</h2>
             <ul className="flex flex-wrap gap-2 text-xs">
               <LevelChip title="UI components" level={shown.assessment.sections.ui} />
-              <LevelChip title="API" level={shown.assessment.sections.api} />
               <LevelChip title="Data model" level={shown.assessment.sections.data} />
+              <LevelChip title="API" level={shown.assessment.sections.api} />
             </ul>
             <p className="text-sm leading-relaxed">{shown.assessment.summary}</p>
             <p className="text-sm leading-relaxed text-muted">{shown.assessment.moveUp}</p>
@@ -299,8 +302,8 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
             ))}
           </div>
           <ExampleBlock title="UI components" text={answer.ui} />
-          <ExampleBlock title="API" text={answer.api} />
           <ExampleBlock title="Data model" text={answer.data} />
+          <ExampleBlock title="API" text={answer.api} />
           <ExampleBlock title="What this level leaves open" text={answer.leavesOpen} />
         </section>
       )}
