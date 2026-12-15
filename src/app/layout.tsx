@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
 import Link from "next/link";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { gaInitScript } from "@/lib/ga";
 import { getSiteUrl } from "@/lib/site";
@@ -75,7 +75,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </header>
         {children}
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   );
