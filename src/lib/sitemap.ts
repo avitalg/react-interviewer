@@ -1,4 +1,5 @@
 import { articles } from "@/blog/posts";
+import { designPrompts } from "@/system-design";
 import { allExercises } from "@/exercises/all";
 import { absoluteUrl } from "@/lib/site";
 
@@ -31,6 +32,16 @@ export function buildSitemap(): SitemapEntry[] {
       lastModified: article.date,
       changeFrequency: "monthly" as const,
       priority: 0.7,
+    })),
+    {
+      url: absoluteUrl("/system-design"),
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    ...designPrompts.map((prompt) => ({
+      url: absoluteUrl(`/system-design/${prompt.id}`),
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
     })),
     ...allExercises.map((exercise) => ({
       url: absoluteUrl(`/exercise/${exercise.id}`),
