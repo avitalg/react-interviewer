@@ -67,6 +67,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/" className="text-muted transition hover:text-fg">
                 Exercises
               </Link>
+              <Link href="/design-system" className="text-muted transition hover:text-fg">
+                Design system
+              </Link>
               <Link href="/blog" className="text-muted transition hover:text-fg">
                 Blog
               </Link>

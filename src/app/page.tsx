@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getArticles } from "@/blog";
 import { ArticleCard } from "@/components/blog/ArticleCard";
+import { DesignPromptList } from "@/components/design-system/DesignPromptList";
 import { OverallProgress, TopicExercises } from "@/components/home/TopicExercises";
+import { designPrompts } from "@/design-system";
 import { getExerciseSummaries, topics } from "@/exercises";
 
 export const metadata: Metadata = {
@@ -60,6 +62,16 @@ export default function Home() {
           </section>
         ))}
       </div>
+
+      <section className="mt-12 space-y-4 border-t border-border pt-8">
+        <div className="space-y-1">
+          <h2 className="text-xl font-semibold tracking-tight">Design system</h2>
+          <p className="text-sm text-muted">
+            Write how you would build a component. Submit to see what level the answer reads as.
+          </p>
+        </div>
+        <DesignPromptList prompts={designPrompts.map(({ id, title, summary }) => ({ id, title, summary }))} />
+      </section>
 
       <section className="mt-12 space-y-4 border-t border-border pt-8">
         <div className="flex items-end justify-between gap-4">
