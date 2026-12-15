@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PromptWorkspace } from "@/components/design-system/PromptWorkspace";
@@ -121,5 +121,40 @@ describe("PromptWorkspace", () => {
     expect(screen.queryByText("getOptionLabel lives here.")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "See answer" })).toBeEnabled();
     expect(screen.getByLabelText("UI components")).toHaveValue("One component!");
+  });
+
+  it("keeps text typed while a review is in flight", async () => {
+    const user = userEvent.setup();
+    let release: (value: Response) => void = () => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((resolve) => (release = resolve))),
+    );
+    render(<PromptWorkspace prompt={autocompletePrompt} />);
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+    await user.type(screen.getByLabelText("API"), " plus extra");
+    release(json(placement));
+
+    expect(await screen.findByText("Submit again to update your level.")).toBeInTheDocument();
+    expect(screen.getByLabelText("API")).toHaveValue("String options plus extra");
+  });
+
+  it("ignores a review that finishes after Reset", async () => {
+    const user = userEvent.setup();
+    let release: (value: Response) => void = () => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((resolve) => (release = resolve))),
+    );
+    render(<PromptWorkspace prompt={autocompletePrompt} />);
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    release(json(placement));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled());
+    expect(screen.getByLabelText("API")).toHaveValue("");
+    expect(screen.queryByRole("heading", { name: /reads as/ })).not.toBeInTheDocument();
   });
 });

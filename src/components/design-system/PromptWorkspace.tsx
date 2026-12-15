@@ -2,10 +2,17 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { DesignDraft, DesignLevel, DesignLevelAnswer, DesignPrompt, DesignReviewResponse, DesignSectionId } from "@/design-system/types";
+import type {
+  DesignDraft,
+  DesignLevel,
+  DesignLevelAnswer,
+  DesignPrompt,
+  DesignReviewResponse,
+  DesignSectionId,
+} from "@/design-system/types";
 import { trackEvent } from "@/lib/analytics";
 import { isStale, saveDraft, useDesignDraft } from "@/lib/design-progress";
-import { Button } from "@/components/ui";
+import { Button, Textarea } from "@/components/ui";
 import { AutocompleteFigure } from "./AutocompleteFigure";
 import { DesignText } from "./DesignText";
 
@@ -30,7 +37,15 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
   const [examplesOpen, setExamplesOpen] = useState(false);
   const [examplesError, setExamplesError] = useState<string | null>(null);
   const [loadingExamples, setLoadingExamples] = useState(false);
-  const latest = useRef(draft);
+  const latest = useRef<DesignDraft | null>(null);
+  // Bumped by Reset so a review that was in flight cannot bring the old draft back.
+  const generation = useRef(0);
+
+  /** Keeps `latest` in step with every change, so async work reads the newest text, not a stale render. */
+  const commit = useCallback((next: DesignDraft) => {
+    latest.current = next;
+    setDraft(next);
+  }, []);
 
   const persist = useCallback(() => {
     if (!latest.current) return;
@@ -39,7 +54,6 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
 
   useEffect(() => {
     if (!draft) return;
-    latest.current = draft;
     const id = window.setTimeout(persist, 500);
     return () => window.clearTimeout(id);
   }, [draft, persist]);
@@ -62,16 +76,19 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
 
   function updateField(id: DesignSectionId, value: string) {
     setExamplesOpen(false);
-    setDraft({ ...shown, [id]: value, updatedAt: shown.updatedAt + 1 });
+    commit({ ...shown, [id]: value, updatedAt: shown.updatedAt + 1 });
   }
 
+  /** Applies a patch on top of the newest draft, which may have been edited since the click. */
   function withShown(patch: Partial<DesignDraft>): DesignDraft {
-    return { ...shown, ...patch, updatedAt: shown.updatedAt + 1 };
+    const base = latest.current ?? shown;
+    return { ...base, ...patch, updatedAt: base.updatedAt + 1 };
   }
 
   async function submit() {
     if (!canSubmit || checking) return;
     const snapshot = { ui: shown.ui, api: shown.api, data: shown.data };
+    const run = generation.current;
     setChecking(true);
     try {
       const response = await fetch("/api/design-review", {
@@ -79,25 +96,47 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ promptId: prompt.id, ...snapshot }),
       });
+      if (run !== generation.current) return;
       if (!response.ok) {
-        setDraft(withShown({ submittedAt: shown.submittedAt ?? 1, placementError: true }));
-        trackEvent("design_submit", { prompt_id: prompt.id, level: "unavailable" });
+        commit(
+          withShown({
+            submittedAt: shown.submittedAt ?? 1,
+            placementError: true,
+          }),
+        );
+        trackEvent("design_submit", {
+          prompt_id: prompt.id,
+          level: "unavailable",
+        });
         return;
       }
       const placement = (await response.json()) as DesignReviewResponse;
-      setDraft(
+      if (run !== generation.current) return;
+      commit(
         withShown({
           submittedAt: shown.submittedAt ?? 1,
           placementError: undefined,
           assessment: { ...placement, ...snapshot },
         }),
       );
-      trackEvent("design_submit", { prompt_id: prompt.id, level: placement.overall });
+      trackEvent("design_submit", {
+        prompt_id: prompt.id,
+        level: placement.overall,
+      });
     } catch {
-      setDraft(withShown({ submittedAt: shown.submittedAt ?? 1, placementError: true }));
-      trackEvent("design_submit", { prompt_id: prompt.id, level: "unavailable" });
+      if (run !== generation.current) return;
+      commit(
+        withShown({
+          submittedAt: shown.submittedAt ?? 1,
+          placementError: true,
+        }),
+      );
+      trackEvent("design_submit", {
+        prompt_id: prompt.id,
+        level: "unavailable",
+      });
     } finally {
-      setChecking(false);
+      if (run === generation.current) setChecking(false);
     }
   }
 
@@ -114,7 +153,9 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
       try {
         const response = await fetch(`/api/design-example/${encodeURIComponent(prompt.id)}`);
         if (!response.ok) throw new Error(`Request failed (${response.status})`);
-        const body = (await response.json()) as { solution: Record<DesignLevel, DesignLevelAnswer> };
+        const body = (await response.json()) as {
+          solution: Record<DesignLevel, DesignLevelAnswer>;
+        };
         solution = body.solution;
         setExamples(solution);
       } catch (error) {
@@ -125,18 +166,22 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
       }
     }
     setExamplesOpen(true);
-    trackEvent("design_solution_open", { prompt_id: prompt.id, level: shown.solutionLevel ?? "junior" });
+    trackEvent("design_solution_open", {
+      prompt_id: prompt.id,
+      level: shown.solutionLevel ?? "junior",
+    });
   }
 
   function selectLevel(level: DesignLevel) {
-    setDraft(withShown({ solutionLevel: level }));
+    commit(withShown({ solutionLevel: level }));
     trackEvent("design_solution_open", { prompt_id: prompt.id, level });
   }
 
   function reset() {
     const next = blankDraft();
-    latest.current = next;
-    setDraft(next);
+    generation.current += 1;
+    commit(next);
+    setChecking(false);
     setExamples(null);
     setExamplesOpen(false);
     setExamplesError(null);
@@ -154,9 +199,7 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
       </p>
       <h1 className="text-2xl font-semibold tracking-tight">{prompt.title}</h1>
       <p className="mt-2 text-sm leading-relaxed text-muted">{prompt.brief}</p>
-      <div className="mt-6">
-        {prompt.figure === "autocomplete" && <AutocompleteFigure />}
-      </div>
+      <div className="mt-6">{prompt.figure === "autocomplete" && <AutocompleteFigure />}</div>
 
       <div className="mt-8 space-y-5">
         {prompt.sections.map((section) => (
@@ -164,13 +207,12 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
             <label htmlFor={`${prompt.id}-${section.id}`} className="text-sm font-medium">
               {section.title}
             </label>
-            <textarea
+            <Textarea
               id={`${prompt.id}-${section.id}`}
               value={shown[section.id]}
               placeholder={section.hint}
               spellCheck={false}
               onChange={(event) => updateField(section.id, event.target.value)}
-              className="min-h-28 w-full resize-y rounded-md border border-border bg-surface px-3 py-2 font-mono text-sm text-fg outline-none placeholder:text-muted focus-visible:border-accent"
             />
           </div>
         ))}
@@ -201,30 +243,39 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
         </p>
       )}
 
-      {shown.placementError && (
-        <div className="mt-6 rounded-md border border-border bg-surface px-4 py-3 text-sm">
-          <p>The level could not be placed.</p>
-          <Button className="mt-3" onClick={() => void submit()} disabled={!canSubmit || checking}>
-            Retry
-          </Button>
-        </div>
-      )}
+      <div aria-live="polite">
+        {shown.placementError && (
+          <div className="mt-6 rounded-md border border-border bg-surface px-4 py-3 text-sm">
+            <p>The level could not be placed.</p>
+            <Button className="mt-3" onClick={() => void submit()} disabled={!canSubmit || checking}>
+              Retry
+            </Button>
+          </div>
+        )}
 
-      {shown.assessment && (
-        <section className="mt-6 space-y-3 rounded-md border border-border bg-surface px-4 py-4" aria-label="Placement">
-          <h2 className="text-base font-semibold">This reads as a {shown.assessment.overall}-level answer.</h2>
-          <ul className="flex flex-wrap gap-2 text-xs">
-            <LevelChip title="UI components" level={shown.assessment.sections.ui} />
-            <LevelChip title="API" level={shown.assessment.sections.api} />
-            <LevelChip title="Data model" level={shown.assessment.sections.data} />
-          </ul>
-          <p className="text-sm leading-relaxed">{shown.assessment.summary}</p>
-          <p className="text-sm leading-relaxed text-muted">{shown.assessment.moveUp}</p>
-          {stale && <p className="text-sm font-medium">Submit again to update your level.</p>}
-        </section>
-      )}
+        {shown.assessment && (
+          <section
+            className="mt-6 space-y-3 rounded-md border border-border bg-surface px-4 py-4"
+            aria-label="Placement"
+          >
+            <h2 className="text-base font-semibold">This reads as a {shown.assessment.overall}-level answer.</h2>
+            <ul className="flex flex-wrap gap-2 text-xs">
+              <LevelChip title="UI components" level={shown.assessment.sections.ui} />
+              <LevelChip title="API" level={shown.assessment.sections.api} />
+              <LevelChip title="Data model" level={shown.assessment.sections.data} />
+            </ul>
+            <p className="text-sm leading-relaxed">{shown.assessment.summary}</p>
+            <p className="text-sm leading-relaxed text-muted">{shown.assessment.moveUp}</p>
+            {stale && <p className="text-sm font-medium">Submit again to update your level.</p>}
+          </section>
+        )}
+      </div>
 
-      {examplesError && <p className="mt-4 text-sm text-rose-500">{examplesError}</p>}
+      {examplesError && (
+        <p role="alert" className="mt-4 text-sm text-rose-700 dark:text-rose-400">
+          {examplesError}
+        </p>
+      )}
 
       {answer && (
         <section className="mt-6 space-y-4 border-t border-border pt-6" aria-label="Example answer">
@@ -238,7 +289,9 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
                 aria-selected={level === selectedLevel}
                 onClick={() => selectLevel(level)}
                 className={`rounded-md border px-3 py-1 text-sm ${
-                  level === selectedLevel ? "border-accent bg-surface text-fg" : "border-border text-muted hover:text-fg"
+                  level === selectedLevel
+                    ? "border-accent bg-surface text-fg"
+                    : "border-border text-muted hover:text-fg"
                 }`}
               >
                 {levelLabel[level]}
@@ -257,7 +310,10 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
 
 function LevelChip({ title, level }: { title: string; level: DesignLevel }) {
   return (
-    <li aria-label={`${title} ${levelLabel[level]}`} className="rounded-full border border-border px-2.5 py-1 text-muted">
+    <li
+      aria-label={`${title} ${levelLabel[level]}`}
+      className="rounded-full border border-border px-2.5 py-1 text-muted"
+    >
       <span className="text-fg">{title}</span> {levelLabel[level]}
     </li>
   );
