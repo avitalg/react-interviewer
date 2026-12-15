@@ -1,4 +1,4 @@
-# Design system interviews
+# System design interviews
 
 A new section of React Interviewer. The candidate is shown a component, then writes how they would build it: the UI components, the API, and the data model. Submit reads that write-up and places it on a junior / mid / senior ladder. Example answers stay hidden until the candidate clicks **See answer**, and that click works only after they have submitted.
 
@@ -6,7 +6,7 @@ The first prompt is an autocomplete. The section is built so the next prompt is 
 
 ## Why this is not another coding topic
 
-The existing exercises (`/exercise/[id]`) are a starter file, a live preview, and static and runtime checks. A design-system interview does not work that way:
+The existing exercises (`/exercise/[id]`) are a starter file, a live preview, and static and runtime checks. A system-design interview does not work that way:
 
 - The prompt is a picture of a widget, not a failing test.
 - The answer is a component breakdown, a props contract, and a data model. Several designs can share a level.
@@ -17,7 +17,7 @@ So this section does not join the 12 coding topics, does not use the sandbox, an
 
 ## The page
 
-Route: `/design-system/[id]`. First page: `/design-system/autocomplete`.
+Route: `/system-design/[id]`. First page: `/system-design/autocomplete`.
 
 ```
 ┌──────────────────────────────────────────────────────────┐
@@ -148,9 +148,9 @@ There is no Solved. Reset clears the three fields, `submittedAt`, `assessment`, 
 
 ### Where it appears
 
-- Header nav, between Exercises and Blog: **Design system** → `/design-system`.
+- Header nav, between Exercises and Blog: **System design** → `/system-design`.
 - Home page: a block under the coding topics, not a thirteenth card in that grid. Title, one sentence, and the prompt list with the status above.
-- Index page `/design-system`: the same list, with room for the later prompts. Autocomplete is the only one at launch.
+- Index page `/system-design`: the same list, with room for the later prompts. Autocomplete is the only one at launch.
 - Sitemap: both routes.
 
 Events, separate from `exercise_open` / `show_solution`:
@@ -175,11 +175,11 @@ The full rubric, per section, lives in `ladder` in `src/lib/design-review.ts`. I
 
 ## Autocomplete
 
-Brief, figure, and section hints: `src/design-system/prompts/autocomplete.ts`. Example answers at all three levels: `src/design-system/prompts/autocomplete-examples.ts`. They are written to the ladder above, in the order UI components, Data model, API, and each ends with a note on what that level leaves open. They are the source of truth, so this document does not repeat them.
+Brief, figure, and section hints: `src/system-design/prompts/autocomplete.ts`. Example answers at all three levels: `src/system-design/prompts/autocomplete-examples.ts`. They are written to the ladder above, in the order UI components, Data model, API, and each ends with a note on what that level leaves open. They are the source of truth, so this document does not repeat them.
 
 ## Placement
 
-`POST /api/design-review` places a write-up. It uses the same AI Gateway setup as coding review: `isAiConfigured()` and `REVIEW_MODEL` in `src/lib/review/ai.ts`. It does not reuse `POST /api/review`, whose body is code and check results.
+`POST /api/system-design-review` places a write-up. It uses the same AI Gateway setup as coding review: `isAiConfigured()` and `REVIEW_MODEL` in `src/lib/review/ai.ts`. It does not reuse `POST /api/review`, whose body is code and check results.
 
 The model sees the brief, the level ladder, and the junior, mid, and senior examples for that prompt. The prompt tells it not to quote those examples. The response is only the placement:
 
@@ -209,7 +209,7 @@ When AI review is not configured, the route responds 503, as `POST /api/review` 
 
 Prompt metadata ships to the client. Example answers stay on the server. The page does not include them, and they do not go through `/api/solution/[id]`.
 
-`GET /api/design-example/[id]` returns the three example levels. The client calls it only from a **See answer** click, after `submittedAt` is set. Until that response arrives, the examples are not in the page.
+`GET /api/system-design-example/[id]` returns the three example levels. The client calls it only from a **See answer** click, after `submittedAt` is set. Until that response arrives, the examples are not in the page.
 
 ```ts
 type DesignLevel = "junior" | "mid" | "senior";
@@ -250,14 +250,14 @@ interface DesignPromptWithExamples extends DesignPrompt {
 
 Likely home for this, mirroring `src/exercises`:
 
-- `src/design-system/types.ts`
-- `src/design-system/prompts/autocomplete.ts`
-- `src/design-system/index.ts` exports the list and `getDesignPrompt`
-- `src/app/design-system/page.tsx`
-- `src/app/design-system/[id]/page.tsx`
-- `src/app/api/design-review/route.ts` places a write-up
-- `src/app/api/design-example/[id]/route.ts` returns the examples for **See answer**
-- `src/components/design-system/` for the workspace, the figure, and the example panel
+- `src/system-design/types.ts`
+- `src/system-design/prompts/autocomplete.ts`
+- `src/system-design/index.ts` exports the list and `getDesignPrompt`
+- `src/app/system-design/page.tsx`
+- `src/app/system-design/[id]/page.tsx`
+- `src/app/api/system-design-review/route.ts` places a write-up
+- `src/app/api/system-design-example/[id]/route.ts` returns the examples for **See answer**
+- `src/components/system-design/` for the workspace, the figure, and the example panel
 
 Answer text supports the same light markdown the coding explanations already render (paragraphs, `code`, fenced blocks).
 
@@ -286,7 +286,7 @@ Same page, same three sections, same three levels. Do not build these in the fir
 
 ## Acceptance
 
-- `/design-system` lists Autocomplete and links to `/design-system/autocomplete`. The header and the home block do the same.
+- `/system-design` lists Autocomplete and links to `/system-design/autocomplete`. The header and the home block do the same.
 - The prompt page shows the brief, the city figure, the five state frames, and the three empty fields.
 - Submit is disabled while any field is empty or whitespace. It enables once all three have text.
 - After a successful submit, the placement shows an overall level and a level for UI components, Data model, and API. The overall level is the lowest of the three. The placement does not contain the example answers.
@@ -300,4 +300,4 @@ Same page, same three sections, same three levels. Do not build these in the fir
 - A coding exercise still reports its own status. Opening or submitting a design prompt does not change it.
 - Light and dark both render the figure with readable text and a visible highlight.
 - The figure's alt text is present and does not list component names.
-- Sitemap includes `/design-system` and `/design-system/autocomplete`.
+- Sitemap includes `/system-design` and `/system-design/autocomplete`.

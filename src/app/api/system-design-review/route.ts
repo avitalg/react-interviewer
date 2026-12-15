@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { getDesignPrompt } from "@/design-system";
-import { getDesignExamples } from "@/design-system/prompts/autocomplete-examples";
+import { getDesignPrompt } from "@/system-design";
+import { getDesignExamples } from "@/system-design/prompts/autocomplete-examples";
 import { clampPlacement } from "@/lib/design-level";
 import { placeDesignAnswer } from "@/lib/design-review";
 import { describeAiError, isAiConfigured } from "@/lib/review/ai";

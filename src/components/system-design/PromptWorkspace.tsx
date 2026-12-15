@@ -9,7 +9,7 @@ import type {
   DesignPrompt,
   DesignReviewResponse,
   DesignSectionId,
-} from "@/design-system/types";
+} from "@/system-design/types";
 import { trackEvent } from "@/lib/analytics";
 import { isStale, saveDraft, useDesignDraft } from "@/lib/design-progress";
 import { Button, Textarea } from "@/components/ui";
@@ -91,7 +91,7 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
     const run = generation.current;
     setChecking(true);
     try {
-      const response = await fetch("/api/design-review", {
+      const response = await fetch("/api/system-design-review", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ promptId: prompt.id, ...snapshot }),
@@ -151,7 +151,7 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
       setLoadingExamples(true);
       setExamplesError(null);
       try {
-        const response = await fetch(`/api/design-example/${encodeURIComponent(prompt.id)}`);
+        const response = await fetch(`/api/system-design-example/${encodeURIComponent(prompt.id)}`);
         if (!response.ok) throw new Error(`Request failed (${response.status})`);
         const body = (await response.json()) as {
           solution: Record<DesignLevel, DesignLevelAnswer>;
@@ -193,8 +193,8 @@ export function PromptWorkspace({ prompt }: { prompt: DesignPrompt }) {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
       <p className="mb-4 text-sm">
-        <Link href="/design-system" className="text-muted transition hover:text-fg">
-          Design system
+        <Link href="/system-design" className="text-muted transition hover:text-fg">
+          System design
         </Link>
       </p>
       <h1 className="text-2xl font-semibold tracking-tight">{prompt.title}</h1>

@@ -1,4 +1,4 @@
-import type { DesignPrompt } from "@/design-system/types";
+import type { DesignPrompt } from "@/system-design/types";
 
 export const autocompletePrompt: DesignPrompt = {
   id: "autocomplete",

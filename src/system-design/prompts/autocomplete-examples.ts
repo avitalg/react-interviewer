@@ -1,5 +1,5 @@
 import "server-only";
-import type { DesignLevel, DesignLevelAnswer } from "@/design-system/types";
+import type { DesignLevel, DesignLevelAnswer } from "@/system-design/types";
 
 export const autocompleteExamples: Record<DesignLevel, DesignLevelAnswer> = {
   junior: {

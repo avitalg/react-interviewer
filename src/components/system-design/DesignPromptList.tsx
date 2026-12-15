@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { DesignStatus } from "@/design-system/types";
+import type { DesignStatus } from "@/system-design/types";
 import { useDesignStatuses } from "@/lib/design-progress";
 import { cx } from "@/components/ui";
 
@@ -28,7 +28,7 @@ export function DesignPromptList({
         return (
           <li key={prompt.id}>
             <Link
-              href={`/design-system/${prompt.id}`}
+              href={`/system-design/${prompt.id}`}
               className="group flex items-center gap-3 px-4 py-3 transition hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none"
             >
               <span className="min-w-0 flex-1">

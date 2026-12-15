@@ -1,8 +1,8 @@
 import "server-only";
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import { getDesignExamples } from "@/design-system/prompts/autocomplete-examples";
-import type { DesignLevel, DesignPrompt, DesignReviewRequest, DesignReviewResponse } from "@/design-system/types";
+import { getDesignExamples } from "@/system-design/prompts/autocomplete-examples";
+import type { DesignLevel, DesignPrompt, DesignReviewRequest, DesignReviewResponse } from "@/system-design/types";
 import { DEFAULT_REVIEW_MODEL } from "@/lib/review/ai";
 
 const levelSchema = z.enum(["junior", "mid", "senior"]);
@@ -22,7 +22,7 @@ const placementSchema = z.object({
     .describe("One or two sentences on what would move the write-up up one level. If every section is senior, name the follow-up an interviewer would still ask."),
 });
 
-const instructions = `You place a design-system interview answer on a ladder: junior, mid, or senior.
+const instructions = `You place a system-design interview answer on a ladder: junior, mid, or senior.
 
 The interview follows the RADIO framework for front end system design. Three parts are written here: the architecture (UI components and their responsibilities), the data model (entities, fields, where each comes from, which component owns it), and the interfaces (component props, plus any server request). Requirements and deep-dive optimizations are not separate sections, so credit a requirement the candidate states or an optimization they raise inside the section where it appears.
 

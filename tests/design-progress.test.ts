@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DesignDraft } from "@/design-system/types";
+import type { DesignDraft } from "@/system-design/types";
 import { getDesignStatus, isStale, loadDraft, saveDraft } from "@/lib/design-progress";
 import { getStatus, recordSubmission } from "@/lib/progress";
 

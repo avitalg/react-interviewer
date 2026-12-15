@@ -17,8 +17,8 @@ describe("sitemap", () => {
 
     expect(paths).toContain("/");
     expect(paths).toContain("/blog");
-    expect(paths).toContain("/design-system");
-    expect(paths).toContain("/design-system/autocomplete");
+    expect(paths).toContain("/system-design");
+    expect(paths).toContain("/system-design/autocomplete");
     for (const article of articles) {
       expect(paths).toContain(`/blog/${article.slug}`);
     }

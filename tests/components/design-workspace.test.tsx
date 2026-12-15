@@ -1,8 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PromptWorkspace } from "@/components/design-system/PromptWorkspace";
-import { autocompletePrompt } from "@/design-system/prompts/autocomplete";
+import { PromptWorkspace } from "@/components/system-design/PromptWorkspace";
+import { autocompletePrompt } from "@/system-design/prompts/autocomplete";
 import { trackEvent } from "@/lib/analytics";
 import { getStatus } from "@/lib/progress";
 
@@ -101,8 +101,8 @@ describe("PromptWorkspace", () => {
       "fetch",
       vi.fn(async (input: RequestInfo) => {
         const url = String(input);
-        if (url.includes("/api/design-review")) return json(placement);
-        if (url.includes("/api/design-example/")) return json({ solution: example });
+        if (url.includes("/api/system-design-review")) return json(placement);
+        if (url.includes("/api/system-design-example/")) return json({ solution: example });
         return json({ error: "missing" }, 404);
       }),
     );
