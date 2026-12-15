@@ -37,12 +37,12 @@ The example answers are calibration only. Do not quote them, paraphrase them, or
 const ladder = `UI components (architecture)
 - Junior. Names the visible pieces and what they render. Does not say what each is responsible for, or where state lives.
 - Mid. Each component has a stated responsibility (separation of concerns). Says what is view-local state and what the parent owns. Says whether filtering is client-side or server-side, and why.
-- Senior. Separates behavior from presentation (a headless hook or context versus visual pieces). Places the data-fetching and cache concern in its own layer rather than in the view. Names the popup's rendering concerns (portal, flip, long lists) and says what they would take from an existing combobox primitive instead of rebuilding.
+- Senior. Separates behavior from presentation (a headless hook or context versus visual pieces). Places the data-fetching and cache concern in its own layer rather than in the view, so the widget stays reusable. Notes the accessibility mechanics (focus stays in the input, active row exposed to assistive technology). Names the popup's rendering concerns (portal, flip, long lists) and says what they would take from an existing combobox primitive instead of rebuilding.
 
 Data model
 - Junior. Lists the state (typed text, open, selected) with little more than names. Does not separate data that comes from the server from data that starts on the client.
 - Mid. Each field has a type, a source (server-originated, client-persisted, or ephemeral), and an owner. Separates the typed text from the selected value. Models the option as an object with an id. Derived data is derived, not stored.
-- Senior. Everything mid has, plus request state as one value (idle, loading, success, error) tied to the query that produced it, highlight stored by id, and a stated rule for what happens when a stale response lands. Says what is cached and by what key.
+- Senior. Everything mid has, plus request state as one value (idle, loading, success, error) tied to the query that produced it, highlight stored by id, the selected option kept as a whole (not only its id, which is lost when new results arrive), and a stated rule for what happens when a stale response lands. Says what is cached and by what key.
 
 API
 - Junior. A props list with data and an onChange callback. No distinction between kinds of props. No server request, or an unspecified one.
