@@ -1,5 +1,6 @@
 import { articles } from "@/blog/posts";
 import { allExercises } from "@/exercises/all";
+import { topics } from "@/exercises/topics";
 import { absoluteUrl } from "@/lib/site";
 
 export interface SitemapEntry {
@@ -30,6 +31,11 @@ export function buildSitemap(): SitemapEntry[] {
       url: absoluteUrl(`/blog/${article.slug}`),
       lastModified: article.date,
       changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
+    ...topics.map((topic) => ({
+      url: absoluteUrl(`/topics/${topic.id}`),
+      changeFrequency: "weekly" as const,
       priority: 0.7,
     })),
     ...allExercises.map((exercise) => ({

@@ -13,7 +13,8 @@ export function PreviewStatusBadge({ status }: { status: PreviewStatus }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-muted" role="status" aria-live="polite">
       <span className={cx("h-1.5 w-1.5 rounded-full", config.dot)} aria-hidden />
-      {config.label}
+      {/* A narrow output column keeps just the dot; the text stays for screen readers. */}
+      <span className="whitespace-nowrap @max-[30rem]:sr-only">{config.label}</span>
     </span>
   );
 }
@@ -88,7 +89,8 @@ function ErrorDetails({ error }: { error: PreviewError }) {
       </div>
       <p className="font-mono text-sm break-words whitespace-pre-wrap">{error.message}</p>
       {error.frame && (
-        <pre className="overflow-auto rounded-md border border-border bg-surface-2 p-3 font-mono text-xs leading-relaxed">
+        // Focusable so keyboard users can scroll long lines.
+        <pre tabIndex={0} className="overflow-auto rounded-md border border-border bg-surface-2 p-3 font-mono text-xs leading-relaxed">
           {error.frame}
         </pre>
       )}

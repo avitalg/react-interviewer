@@ -755,4 +755,187 @@ export default function App() {
       },
     ],
   },
+  {
+    id: "fetch-user-posts",
+    topic: "fetching",
+    title: "Dependent fetch for a user's posts",
+    difficulty: "Hard",
+    solutionExplanation: `Fetch the user list once. When \`userId\` changes, fetch that user's posts in an effect that depends on \`userId\`, and ignore a response that arrives after the selection changed. Clear the previous posts so you never show the wrong user's list.`,
+    description: `Load users from \`/api/users\`, then load the selected user's posts from \`/api/users/:id/posts\`.
+
+The posts request **depends** on the selected user. If the user switches quickly, a slow earlier response must not overwrite the newer list.`,
+    requirements: [
+      { id: "users", text: "On mount, fetch `/api/users` and render a button per user name. The first user starts selected." },
+      { id: "posts", text: "Fetch `/api/users/<id>/posts` for the selected user and render each post title in an `<li>`." },
+      { id: "switch", text: "Choosing another user loads that user's posts. Show `Loading posts…` while the posts request is in flight." },
+      { id: "stale", text: "If the selection changes before the previous posts response arrives, ignore the stale response." },
+    ],
+    mockApi: (url): MockResponse => {
+      if (url.pathname === "/api/users") {
+        return {
+          delay: 20,
+          body: [
+            { id: "ada", name: "Ada" },
+            { id: "grace", name: "Grace" },
+          ],
+        };
+      }
+      if (url.pathname === "/api/users/ada/posts") {
+        return { delay: 80, body: [{ id: 1, title: "Notes on the engine" }] };
+      }
+      if (url.pathname === "/api/users/grace/posts") {
+        return { delay: 20, body: [{ id: 2, title: "Compiler notes" }] };
+      }
+      return { status: 404, body: { error: "Not found" } };
+    },
+    starterCode: `import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [users, setUsers] = useState([]);
+
+  useEffect(() => {
+    fetch('/api/users')
+      .then((response) => response.json())
+      .then(setUsers);
+  }, []);
+
+  return (
+    <div>
+      {users.map((user) => (
+        <button key={user.id}>{user.name}</button>
+      ))}
+    </div>
+  );
+}
+`,
+    referenceSolution: `import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [users, setUsers] = useState([]);
+  const [userId, setUserId] = useState(null);
+  const [posts, setPosts] = useState([]);
+  const [loadingPosts, setLoadingPosts] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/users')
+      .then((response) => response.json())
+      .then((data) => {
+        setUsers(data);
+        setUserId(data[0]?.id ?? null);
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!userId) return;
+    let ignore = false;
+    setLoadingPosts(true);
+    setPosts([]);
+    fetch('/api/users/' + userId + '/posts')
+      .then((response) => response.json())
+      .then((data) => {
+        if (!ignore) {
+          setPosts(data);
+          setLoadingPosts(false);
+        }
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [userId]);
+
+  return (
+    <div>
+      {users.map((user) => (
+        <button key={user.id} onClick={() => setUserId(user.id)}>
+          {user.name}
+        </button>
+      ))}
+      {loadingPosts && <p>Loading posts…</p>}
+      <ul>
+        {posts.map((post) => (
+          <li key={post.id}>{post.title}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+`,
+    checks: [
+      {
+        id: "users",
+        requirementId: "users",
+        label: "Loads users and selects the first",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.waitFor(() => t.assert(t.screen.queryByRole("button", { name: "Ada" }), "Ada should appear after users load."));
+          t.assert(t.screen.queryByRole("button", { name: "Grace" }), "Grace should appear after users load.");
+          t.assert(t.fetchCalls.some((call) => call.url === "/api/users"), 'Expected a request to "/api/users".');
+        },
+      },
+      {
+        id: "posts",
+        requirementId: "posts",
+        label: "Loads the first user's posts",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.waitFor(() =>
+            t.expect(t.screen.$$("li").map((li) => li.textContent?.trim()), "Ada's posts").toEqual(["Notes on the engine"]),
+          );
+          t.assert(
+            t.fetchCalls.some((call) => call.url === "/api/users/ada/posts"),
+            'Expected a request to "/api/users/ada/posts".',
+          );
+        },
+      },
+      {
+        id: "switch",
+        requirementId: "switch",
+        label: "Switching users loads the new posts",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.waitFor(() => t.assert(t.screen.queryByText("Notes on the engine"), "Ada's post should load first."));
+          await t.click(t.screen.getByRole("button", { name: "Grace" }));
+          t.assert(t.screen.queryByText("Loading posts…"), 'Show "Loading posts…" after switching users.');
+          await t.waitFor(() =>
+            t.expect(t.screen.$$("li").map((li) => li.textContent?.trim()), "Grace's posts").toEqual(["Compiler notes"]),
+          );
+        },
+      },
+      {
+        id: "stale",
+        requirementId: "stale",
+        label: "A slow previous response is ignored",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.mockFetch((url) => {
+            if (url.pathname === "/api/users") {
+              return {
+                delay: 10,
+                body: [
+                  { id: "ada", name: "Ada" },
+                  { id: "grace", name: "Grace" },
+                ],
+              };
+            }
+            if (url.pathname === "/api/users/ada/posts") {
+              return { delay: 120, body: [{ id: 1, title: "Notes on the engine" }] };
+            }
+            if (url.pathname === "/api/users/grace/posts") {
+              return { delay: 20, body: [{ id: 2, title: "Compiler notes" }] };
+            }
+            return { status: 404, body: { error: "Not found" } };
+          });
+          await t.render();
+          await t.waitFor(() => t.assert(t.screen.queryByRole("button", { name: "Grace" }), "Users should load."));
+          await t.click(t.screen.getByRole("button", { name: "Grace" }));
+          await t.sleep(180);
+          t.expect(t.screen.$$("li").map((li) => li.textContent?.trim()), "Posts after a stale Ada response").toEqual(["Compiler notes"]);
+        },
+      },
+      { id: "effect", requirementId: "posts", label: "Fetches posts in an effect", kind: "static", rule: { rule: "usesHook", hook: "useEffect", min: 1 } },
+    ],
+  },
 ];

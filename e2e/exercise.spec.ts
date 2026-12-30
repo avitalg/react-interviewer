@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { editor, previewFrame, referenceSolution, setCode } from "./helpers";
+import { dismissSaveProgressPrompt, editor, previewFrame, referenceSolution, setCode } from "./helpers";
 
 const ID = "cond-login";
 const URL = `/exercise/${ID}`;
@@ -15,6 +15,7 @@ test.describe("exercise page", () => {
 
     await expect(page.getByRole("tab", { name: /Feedback/ })).toContainText("Pass", { timeout: 30_000 });
     await expect(page.getByRole("tab", { name: /Solution/ })).not.toContainText("locked");
+    await dismissSaveProgressPrompt(page);
 
     await page.getByRole("link", { name: "All exercises" }).click();
     await expect(page).toHaveURL("/");
@@ -28,7 +29,22 @@ test.describe("exercise page", () => {
     await submit.focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("tab", { name: /Feedback/ })).toContainText(/Not yet|Partially|Pass/, { timeout: 30_000 });
+    await dismissSaveProgressPrompt(page);
     await expect(submit).toBeFocused();
+  });
+
+  test("a logged-out submit invites the visitor to save progress", async ({ page }) => {
+    await page.goto(URL);
+    await page.getByRole("button", { name: "Submit" }).click();
+    const dialog = page.getByRole("dialog", { name: "Save your progress" });
+    await expect(dialog).toBeVisible({ timeout: 30_000 });
+    await expect(dialog.getByRole("link", { name: "Sign up for free" })).toHaveAttribute(
+      "href",
+      `/sign-up?redirect_url=${encodeURIComponent(URL)}`,
+    );
+    await expect(dialog.getByRole("link")).toHaveCount(1);
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toHaveCount(0);
   });
 
   test("a wrong solution is 'Not yet' and the solution unlocks anyway", async ({ page }) => {
@@ -149,6 +165,7 @@ export default function App() {
     await page.getByRole("button", { name: "Submit" }).click();
     await expect(page.getByText("AI reviewed")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("Suggested by the AI reviewer")).toBeVisible();
+    await dismissSaveProgressPrompt(page);
     await page.getByRole("button", { name: "Apply fix" }).click();
     await expect(page.getByRole("button", { name: "Fix applied" })).toBeVisible();
     await expect(editor(page)).toContainText("// ai-fixed");

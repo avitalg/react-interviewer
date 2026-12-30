@@ -4,7 +4,10 @@ import Link from "next/link";
 import type { ExerciseSummary } from "@/exercises/types";
 import { trackEvent } from "@/lib/analytics";
 import { useStatuses } from "@/lib/progress";
+import { AccountMark } from "@/components/exercise/AccountMark";
+import { HOME_TOPIC_PREVIEW_LIMIT } from "@/components/home/preview";
 import { DifficultyBadge, StatusPill } from "@/components/ui";
+import { requiresAccount } from "@/lib/access";
 
 export function ProgressBar({ solved, total, label }: { solved: number; total: number; label: string }) {
   const percent = total === 0 ? 0 : Math.round((solved / total) * 100);
@@ -22,9 +25,20 @@ export function ProgressBar({ solved, total, label }: { solved: number; total: n
   );
 }
 
-export function TopicExercises({ topicTitle, exercises }: { topicTitle: string; exercises: ExerciseSummary[] }) {
+export function TopicExercises({
+  topicTitle,
+  exercises,
+  previewLimit,
+  allHref,
+}: {
+  topicTitle: string;
+  exercises: ExerciseSummary[];
+  previewLimit?: number;
+  allHref?: string;
+}) {
   const statuses = useStatuses(exercises.map((exercise) => exercise.id));
   const solved = exercises.filter((exercise) => statuses[exercise.id] === "solved").length;
+  const visible = previewLimit === undefined ? exercises : exercises.slice(0, previewLimit);
 
   return (
     <>
@@ -35,7 +49,7 @@ export function TopicExercises({ topicTitle, exercises }: { topicTitle: string; 
         </span>
       </div>
       <ul className="border-t border-border">
-        {exercises.map((exercise) => (
+        {visible.map((exercise) => (
           <li key={exercise.id} className="border-b border-border last:border-b-0">
             <Link
               href={`/exercise/${exercise.id}`}
@@ -49,6 +63,7 @@ export function TopicExercises({ topicTitle, exercises }: { topicTitle: string; 
               }
             >
               <span className="min-w-0 flex-1 truncate text-sm text-fg group-hover:text-accent">{exercise.title}</span>
+              {requiresAccount(exercise) ? <AccountMark /> : null}
               <DifficultyBadge difficulty={exercise.difficulty} />
               <span className="w-[5.5rem] text-right">
                 <StatusPill status={statuses[exercise.id]} />
@@ -57,6 +72,13 @@ export function TopicExercises({ topicTitle, exercises }: { topicTitle: string; 
           </li>
         ))}
       </ul>
+      {allHref && exercises.length > HOME_TOPIC_PREVIEW_LIMIT ? (
+        <div className="mt-auto border-t border-border px-4 py-2.5">
+          <Link href={allHref} className="text-sm text-accent hover:underline">
+            All exercises
+          </Link>
+        </div>
+      ) : null}
     </>
   );
 }

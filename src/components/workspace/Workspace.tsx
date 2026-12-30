@@ -1,6 +1,7 @@
 "use client";
 
 import type { EditorView } from "@codemirror/view";
+import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
@@ -11,6 +12,7 @@ import { toEditorChanges } from "@/lib/fix";
 import { useAiEnabled, useMediaQuery } from "@/lib/hooks";
 import { loadCode, saveCode, useProgress, useStatuses } from "@/lib/progress";
 import { pickSuggestions } from "@/lib/suggestions";
+import { SaveProgressPrompt } from "@/components/auth/SaveProgressPrompt";
 import { ConfirmDialog } from "@/components/Modal";
 import { Button, ButtonLink, DifficultyBadge, StatusPill, cx } from "@/components/ui";
 import { CodeEditor } from "./CodeEditor";
@@ -34,10 +36,14 @@ export function Workspace({
   const [code, setCode] = useState(() => loadCode(exercise.id) ?? exercise.starterCode);
   const [tab, setTab] = useState<Tab>("preview");
   const [confirmReset, setConfirmReset] = useState(false);
+  const [savePromptRequested, setSavePromptRequested] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const viewRef = useRef<EditorView | null>(null);
   const isWide = useMediaQuery("(min-width: 1024px)");
+  const { isLoaded: authLoaded, userId } = useAuth();
   const aiEnabled = useAiEnabled();
+  const savePromptOpen = savePromptRequested && authLoaded && !userId;
+  const closeSavePrompt = useCallback(() => setSavePromptRequested(false), []);
   const progress = useProgress(exercise.id);
   const preview = useLivePreview(code, exercise.mockApi);
   const review = useReview(exercise, aiEnabled === true);
@@ -51,9 +57,14 @@ export function Workspace({
 
   // Persist code (debounced), and flush when the page is hidden or the exercise unmounts.
   const latestCode = useRef(code);
+  const savedCode = useRef(code);
   const persist = useCallback(
     (announce = false) => {
-      saveCode(exercise.id, latestCode.current, exercise.starterCode);
+      // Write only what was edited here. Signing out moves drafts away, and an untouched editor must not put one back.
+      if (latestCode.current !== savedCode.current) {
+        saveCode(exercise.id, latestCode.current, exercise.starterCode);
+        savedCode.current = latestCode.current;
+      }
       if (announce) setJustSaved(true);
     },
     [exercise.id, exercise.starterCode],
@@ -119,7 +130,7 @@ export function Workspace({
   const onSubmit = () => {
     setTab("feedback");
     trackEvent("submit", { exercise_id: exercise.id });
-    void review.submit(code);
+    void review.submit(code, () => setSavePromptRequested(!userId));
   };
 
   const status = statuses[exercise.id];
@@ -183,16 +194,26 @@ export function Workspace({
     </div>
   );
 
-  const editor = (
-    <div className="flex h-full min-h-0 flex-col">
-      <TaskPanel exercise={exercise} statuses={review.report ? requirementStatuses : undefined} />
+  const brief = (
+    <div className={cx("flex min-h-0 flex-col bg-surface", isWide && "h-full")}>
+      <TaskPanel
+        exercise={exercise}
+        statuses={review.report ? requirementStatuses : undefined}
+        fill={isWide}
+      />
       <SuggestedNext
         suggestions={suggestions}
         statuses={statuses}
         currentTopic={exercise.topic}
         fromExerciseId={exercise.id}
+        compact={isWide}
       />
-      <div className="flex items-center justify-between border-b border-border bg-surface px-6 py-2 font-mono text-xs text-muted">
+    </div>
+  );
+
+  const editor = (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex items-center justify-between border-b border-border bg-surface px-4 py-2 font-mono text-xs text-muted">
         <span>App.jsx</span>
         <span aria-live="polite">
           {justSaved ? "Saved" : code === exercise.starterCode ? "starter code" : "saved locally"}
@@ -213,8 +234,8 @@ export function Workspace({
 
   const output = (
     <div className="flex h-full min-h-0 flex-col bg-surface">
-      <div className="flex items-center justify-between border-b border-border px-4">
-        <div className="flex" role="tablist" aria-label="Output">
+      <div className="@container flex items-center justify-between border-b border-border px-4">
+        <div className="flex whitespace-nowrap" role="tablist" aria-label="Output">
           <TabButton active={tab === "preview"} onClick={() => setTab("preview")}>
             Preview
           </TabButton>
@@ -297,17 +318,28 @@ export function Workspace({
       {header}
       {isWide ? (
         <Group orientation="horizontal" className="min-h-0 flex-1">
-          <Panel id="editor" defaultSize="50%" minSize="25%">
+          <Panel id="task" defaultSize="20%" minSize="16%" collapsible>
+            {brief}
+          </Panel>
+          <Separator
+            aria-label="Resize task and editor"
+            className="w-1.5 bg-border transition-colors hover:bg-accent data-[separator=active]:bg-accent"
+          />
+          <Panel id="editor" defaultSize="46%" minSize="28%">
             {editor}
           </Panel>
-          <Separator aria-label="Resize editor and output" className="w-1.5 bg-border transition-colors hover:bg-accent data-[separator=active]:bg-accent" />
-          <Panel id="output" defaultSize="50%" minSize="25%">
+          <Separator
+            aria-label="Resize editor and output"
+            className="w-1.5 bg-border transition-colors hover:bg-accent data-[separator=active]:bg-accent"
+          />
+          <Panel id="output" defaultSize="34%" minSize="24%">
             {output}
           </Panel>
         </Group>
       ) : (
         <div className="flex flex-col">
-          <div className="h-[75vh] border-b border-border">{editor}</div>
+          {brief}
+          <div className="h-[60vh] min-h-[20rem] border-b border-border">{editor}</div>
           <div className="h-[75vh]">{output}</div>
         </div>
       )}
@@ -324,6 +356,10 @@ export function Workspace({
             replaceCode(exercise.starterCode);
           }}
         />
+      )}
+
+      {savePromptOpen && (
+        <SaveProgressPrompt exerciseId={exercise.id} onClose={closeSavePrompt} fallbackFocusRef={submitRef} />
       )}
     </div>
   );

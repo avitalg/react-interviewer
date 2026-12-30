@@ -766,4 +766,202 @@ export default function App() {
       { id: "stable-keys", requirementId: "immutable", label: "Keys are not array indexes", kind: "static", rule: { rule: "noIndexAsKey" } },
     ],
   },
+  {
+    id: "forms-wizard",
+    topic: "forms",
+    title: "Multi-step sign-up wizard",
+    difficulty: "Hard",
+    solutionExplanation: `Keep the step index and the field values in state. **Next** is blocked until the current step is valid, and \`onSubmit\` repeats that check because Enter submits the form too. **Back** returns to the previous step without losing what was typed. Give **Next** and **Create account** different keys, or React reuses one button for both and the click that reaches step 3 also submits.`,
+    description: `Build a three-step sign-up wizard: name, email, then a review screen.
+
+The user should be able to go back without losing what they typed, and **Next** should stay disabled until the current step is valid.`,
+    requirements: [
+      { id: "steps", text: "Show `Step 1 of 3`, `Step 2 of 3`, or `Step 3 of 3` in `data-testid=\"step\"`. Step 1 has a `Name` labelled input. Step 2 has an `Email` labelled input. Step 3 shows `Name: <name>` and `Email: <email>`." },
+      { id: "next", text: "**Next** moves forward. It is `disabled` on step 1 when the name is empty or whitespace, and on step 2 when the email does not contain `@`. Pressing **Enter** must not get past an invalid step." },
+      { id: "back", text: "**Back** returns to the previous step and keeps the values already typed. **Back** is not shown on step 1." },
+      { id: "submit", text: "On step 3, **Create account** shows `Welcome, <name>` in `data-testid=\"done\"`." },
+    ],
+    starterCode: `import { useState } from 'react';
+
+export default function App() {
+  const [name, setName] = useState('');
+
+  return (
+    <form>
+      <p data-testid="step">Step 1 of 3</p>
+      <label>
+        Name <input value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <button type="button">Next</button>
+    </form>
+  );
+}
+`,
+    referenceSolution: `import { useState } from 'react';
+
+export default function App() {
+  const [step, setStep] = useState(1);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [done, setDone] = useState(false);
+
+  const nameOk = name.trim().length > 0;
+  const emailOk = email.includes('@');
+
+  if (done) {
+    return <p data-testid="done">Welcome, {name.trim()}</p>;
+  }
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        // Pressing Enter submits the form on any step, so each step still has to be valid.
+        if (step === 1 && nameOk) setStep(2);
+        else if (step === 2 && emailOk) setStep(3);
+        else if (step === 3) setDone(true);
+      }}
+    >
+      <p data-testid="step">Step {step} of 3</p>
+      {step === 1 && (
+        <label>
+          Name <input value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+      )}
+      {step === 2 && (
+        <label>
+          Email <input value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+      )}
+      {step === 3 && (
+        <div>
+          <p>Name: {name.trim()}</p>
+          <p>Email: {email}</p>
+        </div>
+      )}
+      {step > 1 && (
+        <button type="button" onClick={() => setStep(step - 1)}>
+          Back
+        </button>
+      )}
+      {step < 3 ? (
+        <button key="next" type="button" disabled={step === 1 ? !nameOk : !emailOk} onClick={() => setStep(step + 1)}>
+          Next
+        </button>
+      ) : (
+        // Without keys React reuses the Next button here, and the click that reached step 3 submits the form.
+        <button key="create" type="submit">
+          Create account
+        </button>
+      )}
+    </form>
+  );
+}
+`,
+    checks: [
+      {
+        id: "step1",
+        requirementId: "steps",
+        label: "Starts on the name step",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          t.expect(t.screen.getByTestId("step").textContent?.trim(), "Initial step").toBe("Step 1 of 3");
+          t.assert(t.screen.queryByLabelText("Name"), 'Step 1 should show a "Name" field.');
+          t.assert(!t.screen.queryByLabelText("Email"), "Email should not appear on step 1.");
+          t.assert(!t.screen.queryByRole("button", { name: "Back" }), "Back should not appear on step 1.");
+        },
+      },
+      {
+        id: "next",
+        requirementId: "next",
+        label: "Next is gated and advances",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const next = () => t.screen.getByRole("button", { name: "Next" }) as HTMLButtonElement;
+          t.assert(next().disabled, "Next should start disabled.");
+          await t.type(t.screen.getByLabelText("Name"), "   ");
+          t.assert(next().disabled, "Whitespace is not a valid name.");
+          await t.clear(t.screen.getByLabelText("Name"));
+          await t.type(t.screen.getByLabelText("Name"), "Ada");
+          t.assert(!next().disabled, "Next should enable once the name is filled.");
+          await t.click(next());
+          t.expect(t.screen.getByTestId("step").textContent?.trim(), "Step after Next").toBe("Step 2 of 3");
+          t.assert(t.screen.queryByLabelText("Email"), 'Step 2 should show an "Email" field.');
+          t.assert(next().disabled, "Next should stay disabled until the email contains @.");
+          await t.type(t.screen.getByLabelText("Email"), "ada");
+          t.assert(next().disabled, "An email without @ is invalid.");
+          await t.type(t.screen.getByLabelText("Email"), "@mail.com");
+          t.assert(!next().disabled, "Next should enable for a valid email.");
+          await t.click(next());
+          t.expect(t.screen.getByTestId("step").textContent?.trim(), "Step after the email").toBe("Step 3 of 3");
+        },
+      },
+      {
+        id: "enter",
+        requirementId: "next",
+        label: "Enter does not skip an invalid step",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.keyDown(t.screen.getByLabelText("Name"), "Enter");
+          t.assert(!t.screen.queryByTestId("done"), "Pressing Enter on an empty name should not finish the wizard.");
+          t.expect(t.screen.getByTestId("step").textContent?.trim(), "Step after Enter on an empty name").toBe("Step 1 of 3");
+          await t.type(t.screen.getByLabelText("Name"), "Ada");
+          await t.click(t.screen.getByRole("button", { name: "Next" }));
+          await t.keyDown(t.screen.getByLabelText("Email"), "Enter");
+          t.assert(!t.screen.queryByTestId("done"), "Pressing Enter on an empty email should not finish the wizard.");
+          t.expect(t.screen.getByTestId("step").textContent?.trim(), "Step after Enter on an empty email").toBe("Step 2 of 3");
+        },
+      },
+      {
+        id: "back",
+        requirementId: "back",
+        label: "Back keeps typed values",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.type(t.screen.getByLabelText("Name"), "Ada");
+          await t.click(t.screen.getByRole("button", { name: "Next" }));
+          await t.type(t.screen.getByLabelText("Email"), "ada@mail.com");
+          await t.click(t.screen.getByRole("button", { name: "Back" }));
+          t.expect((t.screen.getByLabelText("Name") as HTMLInputElement).value, "Name after Back").toBe("Ada");
+          await t.click(t.screen.getByRole("button", { name: "Next" }));
+          t.expect((t.screen.getByLabelText("Email") as HTMLInputElement).value, "Email after returning").toBe("ada@mail.com");
+        },
+      },
+      {
+        id: "review",
+        requirementId: "steps",
+        label: "Review step shows the entered values",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.type(t.screen.getByLabelText("Name"), "Ada");
+          await t.click(t.screen.getByRole("button", { name: "Next" }));
+          await t.type(t.screen.getByLabelText("Email"), "ada@mail.com");
+          await t.click(t.screen.getByRole("button", { name: "Next" }));
+          t.assert(t.screen.queryByText("Name: Ada"), 'Show "Name: Ada" on the review step.');
+          t.assert(t.screen.queryByText("Email: ada@mail.com"), 'Show "Email: ada@mail.com" on the review step.');
+        },
+      },
+      {
+        id: "submit",
+        requirementId: "submit",
+        label: "Create account finishes the wizard",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.type(t.screen.getByLabelText("Name"), "Ada");
+          await t.click(t.screen.getByRole("button", { name: "Next" }));
+          await t.type(t.screen.getByLabelText("Email"), "ada@mail.com");
+          await t.click(t.screen.getByRole("button", { name: "Next" }));
+          await t.click(t.screen.getByRole("button", { name: "Create account" }));
+          t.expect(t.screen.getByTestId("done").textContent?.trim(), "Welcome message").toBe("Welcome, Ada");
+        },
+      },
+      { id: "controlled", requirementId: "steps", label: "Inputs are controlled", kind: "static", rule: { rule: "controlledInputs" } },
+    ],
+  },
 ];

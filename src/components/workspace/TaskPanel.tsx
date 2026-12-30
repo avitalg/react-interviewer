@@ -35,13 +35,28 @@ function RequirementIcon({ status }: { status?: RequirementStatus }) {
 export function TaskPanel({
   exercise,
   statuses,
+  fill = false,
 }: {
   exercise: ClientExercise;
   statuses?: Record<string, RequirementStatus>;
+  fill?: boolean;
 }) {
   return (
-    <details open className="group border-b border-border bg-surface">
-      <summary className="flex cursor-pointer list-none items-center justify-between px-6 pt-4 pb-3 text-xs font-medium tracking-wide text-muted uppercase select-none hover:text-fg">
+    <details
+      open
+      className={cx(
+        "group border-b border-border bg-surface",
+        // The browser wraps a <details> body in ::details-content, which must flex too or long tasks get clipped.
+        fill &&
+          "flex min-h-0 flex-1 flex-col overflow-hidden [&::details-content]:flex [&::details-content]:min-h-0 [&::details-content]:flex-1 [&::details-content]:flex-col [&::details-content]:overflow-hidden",
+      )}
+    >
+      <summary
+        className={cx(
+          "flex cursor-pointer list-none items-center justify-between pt-4 pb-3 text-xs font-medium tracking-wide text-muted uppercase select-none hover:text-fg",
+          fill ? "px-4" : "px-6",
+        )}
+      >
         Task
         <svg
           className="transition group-open:rotate-180"
@@ -57,7 +72,10 @@ export function TaskPanel({
         </svg>
       </summary>
       <div
-        className="max-h-[38vh] space-y-5 overflow-auto px-6 pb-5 text-sm leading-relaxed text-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+        className={cx(
+          "space-y-5 overflow-auto pb-5 text-sm leading-relaxed text-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+          fill ? "min-h-0 flex-1 px-4" : "max-h-[38vh] px-6",
+        )}
         role="region"
         aria-label="Task details"
         tabIndex={0}

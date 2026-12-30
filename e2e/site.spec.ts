@@ -6,6 +6,23 @@ test("home lists topics and exercises", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Logged in \/ logged out/ })).toBeVisible();
 });
 
+test("home shows at most five exercises per topic and the topic page lists the rest", async ({ page }) => {
+  await page.goto("/");
+  const hooks = page.locator("section#hooks");
+  await expect(hooks.getByRole("link", { name: /useToggle/ })).toBeVisible();
+  await expect(hooks.getByRole("link", { name: /useDebounce/ })).toHaveCount(0);
+  await expect(page.locator("section#conditional").getByRole("link", { name: "All exercises" })).toHaveCount(0);
+  await expect(hooks.getByRole("link", { name: "All exercises" })).toBeVisible();
+  await hooks.getByRole("link", { name: "All exercises" }).click();
+  await expect(page).toHaveURL(/\/topics\/hooks/);
+  await expect(page.getByRole("heading", { level: 1, name: "Custom Hooks" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /useDebounce/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /useControllableState|Controllable/ })).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Practice React interviews" })).toBeVisible();
+});
+
 test("E2E-010: the theme persists across a reload", async ({ page }) => {
   await page.goto("/");
   const html = page.locator("html");
@@ -18,7 +35,7 @@ test("E2E-010: the theme persists across a reload", async ({ page }) => {
 });
 
 test.describe("E2E-011: not found pages", () => {
-  for (const path of ["/exercise/nope", "/blog/nope", "/nope"]) {
+  for (const path of ["/exercise/nope", "/blog/nope", "/topics/nope", "/nope"]) {
     test(path, async ({ page }) => {
       // BUG-23: the very first request to an unseen URL after a server start answers 200 (a "soft 404"),
       // so warm the route up first and assert the steady state.

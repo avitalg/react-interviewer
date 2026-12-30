@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Workspace } from "@/components/workspace/Workspace";
 import { trackEvent } from "@/lib/analytics";
+import { AUTH_INTENT_KEY } from "@/lib/auth-events";
 import { loadProgress, recordSubmission } from "@/lib/progress";
 import { makeEvaluation, makeExercise, makeFollowing } from "./helpers/factories";
 
@@ -24,6 +25,13 @@ vi.mock("@/lib/compile", async (importActual) => ({
 vi.mock("@/lib/review/evaluate", async (importActual) => ({
   ...(await importActual<typeof import("@/lib/review/evaluate")>()),
   evaluateCode: (...args: unknown[]) => evaluateCode(...args),
+}));
+
+const clerk = vi.hoisted(() => ({
+  auth: { isLoaded: true, userId: "user_1" as string | null },
+}));
+vi.mock("@clerk/nextjs", () => ({
+  useAuth: () => clerk.auth,
 }));
 
 const exercise = makeExercise({ starterCode: "// starter\n" });
@@ -54,6 +62,8 @@ function narrow() {
 beforeEach(() => {
   mockFetch();
   evaluateCode.mockReset().mockResolvedValue(makeEvaluation("pass"));
+  clerk.auth = { isLoaded: true, userId: "user_1" };
+  sessionStorage.clear();
   narrow(); // the stacked layout avoids react-resizable-panels' ResizeObserver needs
 });
 
@@ -162,6 +172,16 @@ describe("autosave", () => {
     expect(stored()).toBe("// a");
   });
 
+  it("does not write a draft back after it was moved out of storage", () => {
+    const { unmount } = setup();
+    type("// a");
+    act(() => void vi.advanceTimersByTime(500));
+    localStorage.clear(); // what signing out does to the draft
+    act(() => void window.dispatchEvent(new Event("pagehide")));
+    unmount();
+    expect(stored()).toBeNull();
+  });
+
   it("survives unavailable storage (WORKSPACE-025)", () => {
     vi.stubGlobal("localStorage", { getItem: () => { throw new Error("x"); }, setItem: () => { throw new Error("x"); }, removeItem: () => { throw new Error("x"); } });
     setup();
@@ -267,6 +287,64 @@ describe("submit and tabs", () => {
     expect(await screen.findByLabelText("Not met")).toBeInTheDocument();
   });
 
+  it("invites a logged-out visitor to save progress after submit", async () => {
+    clerk.auth = { isLoaded: true, userId: null };
+    setup();
+    expect(screen.queryByRole("dialog", { name: "Save your progress" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    const dialog = await screen.findByRole("dialog", { name: "Save your progress" });
+    expect(dialog).toHaveTextContent("Sign up to keep solved exercises on your account.");
+    expect(dialog).not.toHaveTextContent("The code you type stays in this browser.");
+    expect(screen.getByRole("link", { name: "Sign up for free" })).toHaveAttribute(
+      "href",
+      "/sign-up?redirect_url=%2Fexercise%2Fex",
+    );
+    expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "Sign up for free" }));
+    expect(JSON.parse(sessionStorage.getItem(AUTH_INTENT_KEY)!)).toEqual({
+      kind: "sign_up",
+      source: "submit_prompt",
+      exerciseId: "ex",
+    });
+  });
+
+  it("lets a logged-out visitor dismiss the save-progress invite", async () => {
+    clerk.auth = { isLoaded: true, userId: null };
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await screen.findByRole("dialog", { name: "Save your progress" });
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "Save your progress" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Submit" })).toHaveFocus();
+  });
+
+  it("does not invite when the checks could not run", async () => {
+    clerk.auth = { isLoaded: true, userId: null };
+    evaluateCode.mockRejectedValue(new Error("runner down"));
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    expect(await screen.findByText("runner down", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Save your progress" })).not.toBeInTheDocument();
+  });
+
+  it("does not invite a signed-in user to save progress after submit", async () => {
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    expect(await screen.findByText("All requirements are met.", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Save your progress" })).not.toBeInTheDocument();
+  });
+
+  it("waits for Clerk before inviting a logged-out visitor", async () => {
+    clerk.auth = { isLoaded: false, userId: null };
+    const { rerender } = setup();
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    expect(await screen.findByText("All requirements are met.", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Save your progress" })).not.toBeInTheDocument();
+    clerk.auth = { isLoaded: true, userId: null };
+    rerender(<Workspace exercise={exercise} followingExercises={following} />);
+    expect(await screen.findByRole("dialog", { name: "Save your progress" })).toBeInTheDocument();
+  });
+
   it("shows the verdict badge for a partial result (WORKSPACE-016)", async () => {
     evaluateCode.mockResolvedValue(makeEvaluation("partial"));
     setup();
@@ -364,6 +442,7 @@ describe("layout", () => {
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: true, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
     setup();
+    expect(screen.getByRole("separator", { name: "Resize task and editor" })).toBeInTheDocument();
     expect(screen.getByRole("separator", { name: "Resize editor and output" })).toBeInTheDocument();
     expect(editor()).toBeInTheDocument();
   });
@@ -382,6 +461,7 @@ describe("layout", () => {
     matches = true;
     act(() => listeners.forEach((cb) => cb()));
     expect(screen.getByRole("separator", { name: "Resize editor and output" })).toBeInTheDocument();
+    expect(screen.getByRole("separator", { name: "Resize task and editor" })).toBeInTheDocument();
     expect(editor()).toHaveValue("// mine");
   });
 });

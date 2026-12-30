@@ -145,6 +145,16 @@ describe("useReview", () => {
       expect(JSON.parse(init.body)).toMatchObject({ exerciseId: "ex", code: "code", verdict: "partial", checks: [{ requirementId: "r1", passed: false }] });
     });
 
+    it("reports the recorded check without waiting for the AI review", async () => {
+      fetchMock.mockReturnValue(new Promise(() => {}));
+      const onRecorded = vi.fn();
+      const { result } = render(true);
+      act(() => void result.current.submit("code", onRecorded));
+      await waitFor(() => expect(onRecorded).toHaveBeenCalledTimes(1));
+      expect(loadProgress("ex").submissions).toBe(1);
+      expect(result.current.report?.ai.status).toBe("loading");
+    });
+
     it("uses the server's error message when the AI call fails (REVIEW-008)", async () => {
       fetchMock.mockResolvedValue({ ok: false, status: 429, json: () => Promise.resolve({ error: "Slow down" }) });
       const { result } = render(true);

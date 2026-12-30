@@ -342,4 +342,119 @@ export default function App() {
       { id: "usecallback", requirementId: "usecallback", label: "Uses useCallback", kind: "static", rule: { rule: "usesHook", hook: "useCallback" } },
     ],
   },
+  {
+    id: "perf-stable-options",
+    topic: "performance",
+    title: "Keep memoized props stable",
+    difficulty: "Hard",
+    solutionExplanation: `\`memo\` compares props with \`Object.is\`. A new \`options\` object or a new \`visible\` array on every render looks like a change, so \`Chart\` re-renders. Memoize both from \`theme\` and \`query\` so an unrelated counter click leaves \`Chart\` alone.`,
+    description: `\`Chart\` is wrapped in \`memo\`, but clicking **Increment** still re-renders it. \`App\` creates a new \`options\` object and a new \`visible\` array every render, so \`memo\` never sees equal props.
+
+Keep those props stable with \`useMemo\`.`,
+    requirements: [
+      { id: "filter", text: "Typing in the input labelled `Filter` shows only the matching items in `Chart`." },
+      { id: "skip", text: "Clicking **Increment** updates the count and does not re-render `Chart` (no new `render Chart` log)." },
+      { id: "memo", text: "Keep `options` and the filtered list stable with `useMemo`, and keep `Chart` wrapped in `React.memo`." },
+    ],
+    starterCode: `import { memo, useState } from 'react';
+
+const items = ['Ada', 'Grace', 'Linus', 'Margaret'];
+
+const Chart = memo(function Chart({ options, visible }) {
+  console.log('render Chart');
+  return (
+    <ul data-theme={options.theme}>
+      {visible.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
+});
+
+export default function App() {
+  const [count, setCount] = useState(0);
+  const [query, setQuery] = useState('');
+  const options = { theme: 'dark' };
+  const visible = items.filter((item) => item.toLowerCase().includes(query.toLowerCase()));
+
+  return (
+    <div>
+      <button onClick={() => setCount(count + 1)}>Increment</button>
+      <p>Count: {count}</p>
+      <label>
+        Filter <input value={query} onChange={(e) => setQuery(e.target.value)} />
+      </label>
+      <Chart options={options} visible={visible} />
+    </div>
+  );
+}
+`,
+    referenceSolution: `import { memo, useMemo, useState } from 'react';
+
+const items = ['Ada', 'Grace', 'Linus', 'Margaret'];
+
+const Chart = memo(function Chart({ options, visible }) {
+  console.log('render Chart');
+  return (
+    <ul data-theme={options.theme}>
+      {visible.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
+});
+
+export default function App() {
+  const [count, setCount] = useState(0);
+  const [query, setQuery] = useState('');
+  const options = useMemo(() => ({ theme: 'dark' }), []);
+  const visible = useMemo(
+    () => items.filter((item) => item.toLowerCase().includes(query.toLowerCase())),
+    [query],
+  );
+
+  return (
+    <div>
+      <button onClick={() => setCount(count + 1)}>Increment</button>
+      <p>Count: {count}</p>
+      <label>
+        Filter <input value={query} onChange={(e) => setQuery(e.target.value)} />
+      </label>
+      <Chart options={options} visible={visible} />
+    </div>
+  );
+}
+`,
+    checks: [
+      { id: "usememo", requirementId: "memo", label: "Uses useMemo", kind: "static", rule: { rule: "usesHook", hook: "useMemo" } },
+      { id: "react-memo", requirementId: "memo", label: "Chart stays wrapped in memo", kind: "static", rule: { rule: "usesReactMemo" } },
+      {
+        id: "filter",
+        requirementId: "filter",
+        label: "Filter updates the chart",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.type(t.screen.getByLabelText("Filter"), "a");
+          t.expect(t.screen.$$("li").map((li) => li.textContent?.trim()), "Items matching a").toEqual(["Ada", "Grace", "Margaret"]);
+        },
+      },
+      {
+        id: "skip",
+        requirementId: "skip",
+        label: "Increment does not re-render Chart",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          t.assert(t.countLogs("render Chart") >= 1, 'Keep console.log("render Chart").');
+          t.clearLogs();
+          await t.click(t.screen.getByRole("button", { name: "Increment" }));
+          t.assert(t.screen.queryByText("Count: 1"), 'The count should update to "Count: 1".');
+          t.expect(t.countLogs("render Chart"), "Chart re-renders after Increment").toBe(0);
+          await t.type(t.screen.getByLabelText("Filter"), "g");
+          t.assert(t.countLogs("render Chart") >= 1, "Changing the filter should still re-render Chart.");
+        },
+      },
+    ],
+  },
 ];

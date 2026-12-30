@@ -9,7 +9,8 @@ export interface Progress {
   lastVerdict?: Verdict;
 }
 
-const codeKey = (id: string) => `rip:code:${id}`;
+const codePrefix = "rip:code:";
+const codeKey = (id: string) => `${codePrefix}${id}`;
 const progressKey = (id: string) => `rip:progress:${id}`;
 
 const listeners = new Set<() => void>();
@@ -71,6 +72,91 @@ function parseProgress(raw: string | null): Progress {
 
 export function loadProgress(id: string): Progress {
   return parseProgress(read(progressKey(id)));
+}
+
+export function writeProgress(id: string, progress: Progress) {
+  write(progressKey(id), JSON.stringify(progress));
+}
+
+/** Exercise IDs that have a stored key starting with `prefix`. */
+function storedIds(prefix: string): string[] {
+  if (typeof localStorage === "undefined") return [];
+  const ids: string[] = [];
+  try {
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (key?.startsWith(prefix) && key.length > prefix.length) ids.push(key.slice(prefix.length));
+    }
+  } catch {
+    return [];
+  }
+  return ids;
+}
+
+/** Progress records currently stored in this browser. Draft code is not included. */
+export function listLocalProgress(): { exerciseId: string; progress: Progress }[] {
+  return storedIds("rip:progress:").map((exerciseId) => ({ exerciseId, progress: loadProgress(exerciseId) }));
+}
+
+/** The account that owns the progress records in this browser. Unset while they are anonymous. */
+const accountUserKey = "rip:account-user";
+const stashKey = (userId: string) => `rip:stash:${userId}`;
+
+export function readAccountUser(): string | null {
+  return read(accountUserKey);
+}
+
+export function writeAccountUser(userId: string) {
+  write(accountUserKey, userId);
+}
+
+/** The owning account, or "" while anonymous. Changes on sign-in and sign-out, also from another tab. */
+export function useAccountOwner(): string {
+  return useSyncExternalStore(
+    subscribe,
+    () => readAccountUser() ?? "",
+    () => "",
+  );
+}
+
+interface AccountStash {
+  progress: { exerciseId: string; progress: Progress }[];
+  drafts: { exerciseId: string; code: string }[];
+}
+
+/**
+ * Set the owning account's progress and drafts aside, so whoever uses this browser next starts clean.
+ * They are kept, not deleted: progress may not have reached the account yet, and drafts are only here.
+ */
+export function stashAccountProgress() {
+  const owner = readAccountUser();
+  if (!owner) return;
+  const drafts = storedIds(codePrefix).map((exerciseId) => ({ exerciseId, code: loadCode(exerciseId) ?? "" }));
+  const stash: AccountStash = { progress: listLocalProgress(), drafts };
+  write(stashKey(owner), JSON.stringify(stash));
+  for (const { exerciseId } of stash.progress) write(progressKey(exerciseId), null);
+  for (const { exerciseId } of stash.drafts) write(codeKey(exerciseId), null);
+  // Last, so anything watching the owner reads storage that is already clean.
+  write(accountUserKey, null);
+}
+
+/** What was set aside for `userId`, if anything. */
+export function readStash(userId: string): AccountStash {
+  try {
+    const parsed = JSON.parse(read(stashKey(userId)) ?? "{}") as Partial<AccountStash>;
+    return { progress: parsed.progress ?? [], drafts: parsed.drafts ?? [] };
+  } catch {
+    return { progress: [], drafts: [] };
+  }
+}
+
+/** Put a set-aside draft back, unless a newer one has been typed here since. */
+export function restoreDraft(id: string, code: string) {
+  if (read(codeKey(id)) === null) write(codeKey(id), code);
+}
+
+export function clearStash(userId: string) {
+  write(stashKey(userId), null);
 }
 
 export function recordSubmission(id: string, verdict: Verdict) {

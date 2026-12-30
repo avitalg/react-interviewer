@@ -1068,4 +1068,153 @@ export default function App() {
       { id: "has-cleanup", requirementId: "cleanup", label: "The interval effect returns a cleanup", kind: "static", rule: { rule: "effectHasCleanup" } },
     ],
   },
+  {
+    id: "hooks-controllable-state",
+    topic: "hooks",
+    title: "useControllableState",
+    difficulty: "Hard",
+    solutionExplanation: `If \`value\` is passed, the hook is controlled: read that prop and call \`onChange\` instead of storing a copy. If \`value\` is \`undefined\`, keep internal state that starts at \`defaultValue\`. Always call \`onChange\` so a parent can listen either way.`,
+    description: `Write \`useControllableState({ value, defaultValue, onChange })\`. The same hook should work for a controlled input (the parent owns the value) and an uncontrolled one (the hook owns it).
+
+This is how many component libraries let a field be either controlled or uncontrolled.`,
+    requirements: [
+      { id: "hook", text: "Export `useControllableState({ value, defaultValue, onChange })` returning `[current, setCurrent]`." },
+      { id: "uncontrolled", text: "When `value` is `undefined`, start from `defaultValue` and update internal state in `setCurrent`. Call `onChange` with the next value when it is provided." },
+      { id: "controlled", text: "When `value` is provided, `current` is that value. `setCurrent` calls `onChange` and does not keep a separate copy." },
+      { id: "app", text: "`App` uses the hook for an uncontrolled `Draft` field starting at `Hello`, and for a controlled `Title` field owned by the parent. Typing in either field updates `data-testid=\"draft\"` or `data-testid=\"title\"`." },
+    ],
+    starterCode: `import { useState } from 'react';
+
+export function useControllableState({ value, defaultValue, onChange }) {
+  // TODO: support both controlled and uncontrolled usage
+  return [defaultValue, () => {}];
+}
+
+export default function App() {
+  const [title, setTitle] = useState('Inbox');
+  const [draft, setDraft] = useControllableState({ defaultValue: 'Hello' });
+  const [controlled] = useControllableState({ value: title, onChange: setTitle });
+
+  return (
+    <div>
+      <label>
+        Draft <input value={draft} onChange={(e) => setDraft(e.target.value)} />
+      </label>
+      <label>
+        Title <input value={controlled} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      <p data-testid="draft">{draft}</p>
+      <p data-testid="title">{title}</p>
+    </div>
+  );
+}
+`,
+    referenceSolution: `import { useState } from 'react';
+
+export function useControllableState({ value, defaultValue, onChange }) {
+  const [internal, setInternal] = useState(defaultValue);
+  const isControlled = value !== undefined;
+  const current = isControlled ? value : internal;
+
+  function setCurrent(next) {
+    const resolved = typeof next === 'function' ? next(current) : next;
+    if (!isControlled) setInternal(resolved);
+    if (onChange) onChange(resolved);
+  }
+
+  return [current, setCurrent];
+}
+
+export default function App() {
+  const [title, setTitle] = useState('Inbox');
+  const [draft, setDraft] = useControllableState({ defaultValue: 'Hello' });
+  const [controlled, setControlled] = useControllableState({ value: title, onChange: setTitle });
+
+  return (
+    <div>
+      <label>
+        Draft <input value={draft} onChange={(e) => setDraft(e.target.value)} />
+      </label>
+      <label>
+        Title <input value={controlled} onChange={(e) => setControlled(e.target.value)} />
+      </label>
+      <p data-testid="draft">{draft}</p>
+      <p data-testid="title">{title}</p>
+    </div>
+  );
+}
+`,
+    checks: [
+      {
+        id: "uncontrolled",
+        requirementId: "uncontrolled",
+        label: "Uncontrolled mode keeps internal state",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.assert(typeof t.exports.useControllableState === "function", "Export a `useControllableState` hook.");
+          const seen: unknown[] = [];
+          const hook = await t.renderHook<[string, (next: string) => void]>(
+            () => t.exports.useControllableState({ defaultValue: "Hello", onChange: (next: string) => seen.push(next) }),
+          );
+          t.expect(hook.result.current[0], "Initial uncontrolled value").toBe("Hello");
+          await t.act(() => hook.result.current[1]("Hi"));
+          t.expect(hook.result.current[0], "Uncontrolled value after set").toBe("Hi");
+          t.expect(seen, "onChange calls").toEqual(["Hi"]);
+        },
+      },
+      {
+        id: "controlled",
+        requirementId: "controlled",
+        label: "Controlled mode reads the value prop",
+        kind: "runtime",
+        async run(t: TestApi) {
+          const seen: unknown[] = [];
+          const hook = await t.renderHook<[string, (next: string) => void]>(
+            (props) => {
+              const value = (props as { value: string }).value;
+              return t.exports.useControllableState({
+                value,
+                defaultValue: "Hello",
+                onChange: (next: string) => seen.push(next),
+              });
+            },
+            { value: "Inbox" },
+          );
+          t.expect(hook.result.current[0], "Controlled value").toBe("Inbox");
+          await t.act(() => hook.result.current[1]("Sent"));
+          t.expect(seen, "onChange calls").toEqual(["Sent"]);
+          t.expect(hook.result.current[0], "Controlled value stays with the prop until the parent rerenders").toBe("Inbox");
+          await hook.rerender({ value: "Sent" });
+          t.expect(hook.result.current[0], "Controlled value after the parent updates").toBe("Sent");
+        },
+      },
+      {
+        id: "app",
+        requirementId: "app",
+        label: "App wires both fields",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          t.expect(t.screen.getByTestId("draft").textContent?.trim(), "Initial draft").toBe("Hello");
+          t.expect(t.screen.getByTestId("title").textContent?.trim(), "Initial title").toBe("Inbox");
+          await t.type(t.screen.getByLabelText("Draft"), "!");
+          t.expect(t.screen.getByTestId("draft").textContent?.trim(), "Draft after typing").toBe("Hello!");
+          await t.type(t.screen.getByLabelText("Title"), "?");
+          t.expect(t.screen.getByTestId("title").textContent?.trim(), "Title after typing").toBe("Inbox?");
+        },
+      },
+      {
+        id: "hook",
+        requirementId: "hook",
+        label: "Returns the current value and a setter",
+        kind: "runtime",
+        async run(t: TestApi) {
+          const hook = await t.renderHook(() => t.exports.useControllableState({ defaultValue: 0 }));
+          t.assert(Array.isArray(hook.result.current), "useControllableState should return an array.");
+          t.expect(hook.result.current[0], "Initial value").toBe(0);
+          t.assert(typeof hook.result.current[1] === "function", "The second item should be a setter function.");
+        },
+      },
+    ],
+  },
 ];

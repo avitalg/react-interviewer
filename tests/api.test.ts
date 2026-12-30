@@ -6,6 +6,11 @@ import type { ReviewResponse } from "@/lib/review/types";
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }));
 
+const authState = { userId: null as string | null };
+vi.mock("@clerk/nextjs/server", () => ({
+  auth: async () => ({ userId: authState.userId }),
+}));
+
 const reviewWithAi = vi.fn();
 vi.mock("@/lib/review/ai", async (importActual) => ({
   ...(await importActual<typeof import("@/lib/review/ai")>()),
@@ -40,6 +45,7 @@ function post(body: unknown, raw = false) {
 const aiResponse: ReviewResponse = { good: ["ok"], issues: [], bestPractices: [], edits: [] };
 
 beforeEach(() => {
+  authState.userId = null;
   vi.stubEnv("AI_GATEWAY_API_KEY", "test-key");
   vi.stubEnv("VERCEL_OIDC_TOKEN", "");
   reviewWithAi.mockReset();
@@ -109,6 +115,15 @@ describe("POST /api/review", () => {
       notes: Array.from({ length: 30 }, () => "n"),
     });
     expect(res.status).toBe(200);
+  });
+
+  it("returns 401 for a Hard exercise when signed out", async () => {
+    const hard = allExercises.find((item) => item.difficulty === "Hard");
+    expect(hard).toBeDefined();
+    const res = await post({ ...validBody, exerciseId: hard!.id });
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: "Sign in required." });
+    expect(reviewWithAi).not.toHaveBeenCalled();
   });
 
   it("returns 404 for an unknown exercise (API-006)", async () => {
@@ -197,7 +212,22 @@ describe("GET /api/solution/[id]", () => {
     },
   );
 
-  it("serves every exercise", async () => {
-    for (const item of allExercises) expect((await call(item.id)).status, item.id).toBe(200);
+  it("serves every open exercise and hides Hard solutions until sign-in", async () => {
+    for (const item of allExercises) {
+      const status = (await call(item.id)).status;
+      expect(status, item.id).toBe(item.difficulty === "Hard" ? 401 : 200);
+    }
+  });
+
+  it("returns a Hard solution after sign-in", async () => {
+    const hard = allExercises.find((item) => item.difficulty === "Hard");
+    expect(hard).toBeDefined();
+    authState.userId = "user_1";
+    const res = await call(hard!.id);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      solution: hard!.referenceSolution,
+      explanation: hard!.solutionExplanation,
+    });
   });
 });

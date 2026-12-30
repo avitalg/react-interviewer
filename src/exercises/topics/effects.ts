@@ -618,4 +618,112 @@ export default function App() {
       { id: "has-cleanup", requirementId: "cleanup", label: "The polling effect returns a cleanup", kind: "static", rule: { rule: "effectHasCleanup" } },
     ],
   },
+  {
+    id: "effects-online-status",
+    topic: "effects",
+    title: "Online and offline status",
+    difficulty: "Hard",
+    solutionExplanation: `Read \`navigator.onLine\` for the first paint, then subscribe to the window \`online\` and \`offline\` events. Remove both listeners in the effect cleanup so the component does not keep updating after it unmounts.`,
+    description: `Show whether the browser is online. The starter reads nothing and never updates.
+
+Subscribe to the window \`online\` and \`offline\` events, and clean those listeners up when the component unmounts.`,
+    requirements: [
+      { id: "initial", text: "On first render, show `Online` or `Offline` in `data-testid=\"status\"` from `navigator.onLine`." },
+      { id: "events", text: "When the window fires `offline`, show `Offline`. When it fires `online`, show `Online`." },
+      { id: "cleanup", text: "Add the listeners in an effect and remove them in the cleanup." },
+    ],
+    starterCode: `export default function App() {
+  return (
+    <p>
+      Status: <span data-testid="status">Unknown</span>
+    </p>
+  );
+}
+`,
+    referenceSolution: `import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [online, setOnline] = useState(() => navigator.onLine);
+
+  useEffect(() => {
+    function handleOnline() {
+      setOnline(true);
+    }
+    function handleOffline() {
+      setOnline(false);
+    }
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  return (
+    <p>
+      Status: <span data-testid="status">{online ? 'Online' : 'Offline'}</span>
+    </p>
+  );
+}
+`,
+    checks: [
+      {
+        id: "initial",
+        requirementId: "initial",
+        label: "Shows the current online status",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const expected = t.window.navigator.onLine ? "Online" : "Offline";
+          t.expect(t.screen.getByTestId("status").textContent?.trim(), "Initial status").toBe(expected);
+        },
+      },
+      {
+        id: "events",
+        requirementId: "events",
+        label: "Updates when the window goes offline or online",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const { Event } = t.window as unknown as typeof globalThis;
+          await t.act(() => {
+            t.window.dispatchEvent(new Event("offline"));
+          });
+          t.expect(t.screen.getByTestId("status").textContent?.trim(), "Status after offline").toBe("Offline");
+          await t.act(() => {
+            t.window.dispatchEvent(new Event("online"));
+          });
+          t.expect(t.screen.getByTestId("status").textContent?.trim(), "Status after online").toBe("Online");
+        },
+      },
+      {
+        id: "cleanup",
+        requirementId: "cleanup",
+        label: "Window listeners are removed on unmount",
+        kind: "runtime",
+        async run(t: TestApi) {
+          let active = 0;
+          const events = ["online", "offline"];
+          const add = t.window.addEventListener;
+          const remove = t.window.removeEventListener;
+          t.window.addEventListener = function (type: string, ...rest: unknown[]) {
+            if (events.includes(type)) active++;
+            return (add as (...args: unknown[]) => void).call(this, type, ...rest);
+          };
+          t.window.removeEventListener = function (type: string, ...rest: unknown[]) {
+            if (events.includes(type)) active--;
+            return (remove as (...args: unknown[]) => void).call(this, type, ...rest);
+          };
+          await t.render();
+          t.assert(active >= 2, "Add both online and offline listeners on window.");
+          await t.unmount();
+          t.expect(active, "online/offline listeners left after unmount").toBe(0);
+        },
+      },
+      { id: "effect", requirementId: "cleanup", label: "Uses useEffect", kind: "static", rule: { rule: "usesHook", hook: "useEffect" } },
+      { id: "has-cleanup", requirementId: "cleanup", label: "The listener effect returns a cleanup", kind: "static", rule: { rule: "effectHasCleanup" } },
+      { id: "deps", requirementId: "cleanup", label: "The listener effect has a dependency array", kind: "static", rule: { rule: "effectHasDepsArray" } },
+    ],
+  },
 ];

@@ -401,4 +401,328 @@ export default function App() {
       },
     ],
   },
+  {
+    id: "jsx-file-tree",
+    topic: "jsx",
+    title: "Nested file tree",
+    difficulty: "Hard",
+    solutionExplanation: `\`FileTree\` renders one node and calls itself for each child, so the same JSX works at every depth. A node with a \`children\` array is a folder: its name sits in an \`<li>\` and the children go in a nested \`<ul>\`. A node without \`children\` is a file and renders only the \`<li>\`. \`App\` wraps the root in a \`<ul>\`.`,
+    description: `Render a nested file tree with a recursive **FileTree** component. Folders contain more nodes; files do not.
+
+The \`tree\` object is already defined at the top of the file. A node with a \`children\` array is a folder.`,
+    requirements: [
+      { id: "component", text: "Create a `FileTree` component that receives a `node` prop, and render `<FileTree node={tree} />` from `App` inside a `<ul>`." },
+      { id: "folder", text: "A folder renders its `name` in an `<li>` and its children in a nested `<ul>`." },
+      { id: "file", text: "A file renders its `name` in an `<li>` and does not render a nested list." },
+      { id: "nested", text: "The tree stays nested: `src` contains `index.js`, `components`, and `utils.js`, and `components` contains `Button.jsx` and `Card.jsx`." },
+    ],
+    starterCode: `const tree = {
+  name: 'src',
+  children: [
+    { name: 'index.js' },
+    {
+      name: 'components',
+      children: [{ name: 'Button.jsx' }, { name: 'Card.jsx' }],
+    },
+    { name: 'utils.js' },
+  ],
+};
+
+// TODO: create a FileTree component that renders one node and its children
+
+export default function App() {
+  return (
+    <div>
+      {/* Render the tree here */}
+      <p>{tree.name}</p>
+    </div>
+  );
+}
+`,
+    referenceSolution: `const tree = {
+  name: 'src',
+  children: [
+    { name: 'index.js' },
+    {
+      name: 'components',
+      children: [{ name: 'Button.jsx' }, { name: 'Card.jsx' }],
+    },
+    { name: 'utils.js' },
+  ],
+};
+
+function FileTree({ node }) {
+  const isFolder = Array.isArray(node.children);
+  return (
+    <li>
+      {node.name}
+      {isFolder ? (
+        <ul>
+          {node.children.map((child) => (
+            <FileTree key={child.name} node={child} />
+          ))}
+        </ul>
+      ) : null}
+    </li>
+  );
+}
+
+export default function App() {
+  return (
+    <ul>
+      <FileTree node={tree} />
+    </ul>
+  );
+}
+`,
+    checks: [
+      { id: "defines-tree", requirementId: "component", label: "Defines a FileTree component", kind: "static", rule: { rule: "definesComponent", name: "FileTree" } },
+      { id: "renders-tree", requirementId: "component", label: "Renders <FileTree>", kind: "static", rule: { rule: "usesComponent", name: "FileTree" } },
+      {
+        id: "root-list",
+        requirementId: "component",
+        label: "App renders the tree in a list",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const root = t.screen.$("ul");
+          t.assert(root, "Wrap the tree in a <ul>.");
+          t.assert(root.textContent?.includes("src"), "The root list should contain the src folder.");
+        },
+      },
+      {
+        id: "folder-list",
+        requirementId: "folder",
+        label: "Folders render a nested list",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const label = (item: Element) =>
+            [...item.childNodes]
+              .filter((node) => node.nodeType === 3)
+              .map((node) => node.textContent ?? "")
+              .join("")
+              .trim();
+          const folders = t.screen.$$("li").filter((item) => label(item) === "src" || label(item) === "components");
+          t.expect(folders.length, "Expected folder items for src and components").toBe(2);
+          for (const folder of folders) {
+            const nested = [...folder.children].find((child) => child.tagName === "UL");
+            t.assert(nested, `The "${label(folder)}" folder should contain a nested <ul>.`);
+          }
+        },
+      },
+      {
+        id: "file-leaf",
+        requirementId: "file",
+        label: "Files render as leaves",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const label = (item: Element) =>
+            [...item.childNodes]
+              .filter((node) => node.nodeType === 3)
+              .map((node) => node.textContent ?? "")
+              .join("")
+              .trim();
+          for (const name of ["index.js", "Button.jsx", "Card.jsx", "utils.js"]) {
+            const file = t.screen.$$("li").find((item) => label(item) === name);
+            t.assert(file, `Expected a file item for ${name}.`);
+            t.assert(![...file.children].some((child) => child.tagName === "UL"), `${name} is a file, so it should not contain a nested <ul>.`);
+          }
+        },
+      },
+      {
+        id: "nesting",
+        requirementId: "nested",
+        label: "Files stay inside the right folder",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const label = (item: Element) =>
+            [...item.childNodes]
+              .filter((node) => node.nodeType === 3)
+              .map((node) => node.textContent ?? "")
+              .join("")
+              .trim();
+          const childNames = (folderName: string) => {
+            const folder = t.screen.$$("li").find((item) => label(item) === folderName);
+            t.assert(folder, `Expected a folder item for ${folderName}.`);
+            const nested = [...folder.children].find((child) => child.tagName === "UL");
+            t.assert(nested, `The "${folderName}" folder should contain a nested <ul>.`);
+            return [...nested.children].filter((child) => child.tagName === "LI").map((child) => label(child));
+          };
+          t.expect(childNames("src"), "Children of src").toEqual(["index.js", "components", "utils.js"]);
+          t.expect(childNames("components"), "Children of components").toEqual(["Button.jsx", "Card.jsx"]);
+        },
+      },
+    ],
+  },
+  {
+    id: "jsx-comment-thread",
+    topic: "jsx",
+    title: "Nested comment thread",
+    difficulty: "Hard",
+    solutionExplanation: `\`Comment\` renders one comment and maps \`replies\` back into \`Comment\`, so the same JSX works at every depth. Keep the author and body in the \`<li>\`, and put replies in a nested \`<ul>\` only when there is at least one reply.`,
+    description: `Render a nested comment thread with a recursive **Comment** component. Each comment can have \`replies\`, which are comments too.
+
+The \`thread\` array is already defined at the top of the file.`,
+    requirements: [
+      { id: "component", text: "Create a `Comment` component that receives a `comment` prop, and render the thread from `App` inside a `<ul>`." },
+      { id: "body", text: "Each comment is an `<li>` that shows `author: text` (for example `Ada: Hello`)." },
+      { id: "replies", text: "When a comment has replies, render them in a nested `<ul>` of `Comment` items. A comment with no replies does not render a nested list." },
+      { id: "nested", text: "The thread stays nested: `Ada: Hello` contains `Grace: Hi`, and `Grace: Hi` contains `Linus: Welcome`." },
+    ],
+    starterCode: `const thread = [
+  {
+    id: 1,
+    author: 'Ada',
+    text: 'Hello',
+    replies: [
+      {
+        id: 2,
+        author: 'Grace',
+        text: 'Hi',
+        replies: [{ id: 3, author: 'Linus', text: 'Welcome', replies: [] }],
+      },
+    ],
+  },
+  { id: 4, author: 'Alan', text: 'Ship it', replies: [] },
+];
+
+// TODO: create a Comment component that renders one comment and its replies
+
+export default function App() {
+  return (
+    <div>
+      {/* Render the thread here */}
+      <p>{thread[0].text}</p>
+    </div>
+  );
+}
+`,
+    referenceSolution: `const thread = [
+  {
+    id: 1,
+    author: 'Ada',
+    text: 'Hello',
+    replies: [
+      {
+        id: 2,
+        author: 'Grace',
+        text: 'Hi',
+        replies: [{ id: 3, author: 'Linus', text: 'Welcome', replies: [] }],
+      },
+    ],
+  },
+  { id: 4, author: 'Alan', text: 'Ship it', replies: [] },
+];
+
+function Comment({ comment }) {
+  const replies = comment.replies ?? [];
+  return (
+    <li>
+      {comment.author}: {comment.text}
+      {replies.length > 0 ? (
+        <ul>
+          {replies.map((reply) => (
+            <Comment key={reply.id} comment={reply} />
+          ))}
+        </ul>
+      ) : null}
+    </li>
+  );
+}
+
+export default function App() {
+  return (
+    <ul>
+      {thread.map((comment) => (
+        <Comment key={comment.id} comment={comment} />
+      ))}
+    </ul>
+  );
+}
+`,
+    checks: [
+      { id: "defines-comment", requirementId: "component", label: "Defines a Comment component", kind: "static", rule: { rule: "definesComponent", name: "Comment" } },
+      { id: "renders-comment", requirementId: "component", label: "Renders <Comment>", kind: "static", rule: { rule: "usesComponent", name: "Comment" } },
+      {
+        id: "root-list",
+        requirementId: "component",
+        label: "App renders the thread in a list",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const root = t.screen.$("ul");
+          t.assert(root, "Wrap the thread in a <ul>.");
+          t.assert(root.textContent?.includes("Ada: Hello"), 'The root list should contain "Ada: Hello".');
+        },
+      },
+      {
+        id: "body",
+        requirementId: "body",
+        label: "Each comment shows author and text",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const label = (item: Element) =>
+            [...item.childNodes]
+              .filter((node) => node.nodeType === 3)
+              .map((node) => node.textContent ?? "")
+              .join("")
+              .replace(/\s+/g, " ")
+              .trim();
+          const labels = t.screen.$$("li").map(label);
+          t.expect(labels, "Comment labels").toEqual(["Ada: Hello", "Grace: Hi", "Linus: Welcome", "Alan: Ship it"]);
+        },
+      },
+      {
+        id: "replies",
+        requirementId: "replies",
+        label: "Replies nest, leaves do not",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const label = (item: Element) =>
+            [...item.childNodes]
+              .filter((node) => node.nodeType === 3)
+              .map((node) => node.textContent ?? "")
+              .join("")
+              .replace(/\s+/g, " ")
+              .trim();
+          const ada = t.screen.$$("li").find((item) => label(item) === "Ada: Hello");
+          const alan = t.screen.$$("li").find((item) => label(item) === "Alan: Ship it");
+          const linus = t.screen.$$("li").find((item) => label(item) === "Linus: Welcome");
+          t.assert(ada && [...ada.children].some((child) => child.tagName === "UL"), "Ada's comment should contain a nested <ul> of replies.");
+          t.assert(alan && ![...alan.children].some((child) => child.tagName === "UL"), "Alan has no replies, so his item should not contain a nested <ul>.");
+          t.assert(linus && ![...linus.children].some((child) => child.tagName === "UL"), "Linus has no replies, so his item should not contain a nested <ul>.");
+        },
+      },
+      {
+        id: "nested",
+        requirementId: "nested",
+        label: "Replies stay inside the right comment",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const label = (item: Element) =>
+            [...item.childNodes]
+              .filter((node) => node.nodeType === 3)
+              .map((node) => node.textContent ?? "")
+              .join("")
+              .replace(/\s+/g, " ")
+              .trim();
+          const childLabels = (parentLabel: string) => {
+            const parent = t.screen.$$("li").find((item) => label(item) === parentLabel);
+            t.assert(parent, `Expected a comment for ${parentLabel}.`);
+            const nested = [...parent.children].find((child) => child.tagName === "UL");
+            t.assert(nested, `"${parentLabel}" should contain a nested <ul>.`);
+            return [...nested.children].filter((child) => child.tagName === "LI").map((child) => label(child));
+          };
+          t.expect(childLabels("Ada: Hello"), "Replies to Ada").toEqual(["Grace: Hi"]);
+          t.expect(childLabels("Grace: Hi"), "Replies to Grace").toEqual(["Linus: Welcome"]);
+        },
+      },
+    ],
+  },
 ];
