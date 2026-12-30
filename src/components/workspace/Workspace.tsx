@@ -183,16 +183,26 @@ export function Workspace({
     </div>
   );
 
-  const editor = (
-    <div className="flex h-full min-h-0 flex-col">
-      <TaskPanel exercise={exercise} statuses={review.report ? requirementStatuses : undefined} />
+  const brief = (
+    <div className={cx("flex min-h-0 flex-col bg-surface", isWide && "h-full")}>
+      <TaskPanel
+        exercise={exercise}
+        statuses={review.report ? requirementStatuses : undefined}
+        fill={isWide}
+      />
       <SuggestedNext
         suggestions={suggestions}
         statuses={statuses}
         currentTopic={exercise.topic}
         fromExerciseId={exercise.id}
+        compact={isWide}
       />
-      <div className="flex items-center justify-between border-b border-border bg-surface px-6 py-2 font-mono text-xs text-muted">
+    </div>
+  );
+
+  const editor = (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex items-center justify-between border-b border-border bg-surface px-4 py-2 font-mono text-xs text-muted">
         <span>App.jsx</span>
         <span aria-live="polite">
           {justSaved ? "Saved" : code === exercise.starterCode ? "starter code" : "saved locally"}
@@ -297,17 +307,28 @@ export function Workspace({
       {header}
       {isWide ? (
         <Group orientation="horizontal" className="min-h-0 flex-1">
-          <Panel id="editor" defaultSize="50%" minSize="25%">
+          <Panel id="task" defaultSize="20%" minSize="16%" collapsible>
+            {brief}
+          </Panel>
+          <Separator
+            aria-label="Resize task and editor"
+            className="w-1.5 bg-border transition-colors hover:bg-accent data-[separator=active]:bg-accent"
+          />
+          <Panel id="editor" defaultSize="46%" minSize="28%">
             {editor}
           </Panel>
-          <Separator aria-label="Resize editor and output" className="w-1.5 bg-border transition-colors hover:bg-accent data-[separator=active]:bg-accent" />
-          <Panel id="output" defaultSize="50%" minSize="25%">
+          <Separator
+            aria-label="Resize editor and output"
+            className="w-1.5 bg-border transition-colors hover:bg-accent data-[separator=active]:bg-accent"
+          />
+          <Panel id="output" defaultSize="34%" minSize="24%">
             {output}
           </Panel>
         </Group>
       ) : (
         <div className="flex flex-col">
-          <div className="h-[75vh] border-b border-border">{editor}</div>
+          {brief}
+          <div className="h-[60vh] min-h-[20rem] border-b border-border">{editor}</div>
           <div className="h-[75vh]">{output}</div>
         </div>
       )}

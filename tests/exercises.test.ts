@@ -13,9 +13,11 @@ function describeFailures(evaluation: Evaluation) {
 }
 
 describe("exercise data", () => {
-  it("has at least 3 exercises per topic and unique ids", () => {
+  it("has at least 3 exercises per topic, including a Hard one, and unique ids", () => {
     for (const topic of topics) {
-      expect(allExercises.filter((e) => e.topic === topic.id).length, topic.id).toBeGreaterThanOrEqual(3);
+      const exercises = allExercises.filter((e) => e.topic === topic.id);
+      expect(exercises.length, topic.id).toBeGreaterThanOrEqual(3);
+      expect(exercises.some((exercise) => exercise.difficulty === "Hard"), topic.id).toBe(true);
     }
     const ids = allExercises.map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);

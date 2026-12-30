@@ -25,6 +25,12 @@ for (const theme of ["dark", "light"] as const) {
       expect(await scan(page)).toEqual([]);
     });
 
+    test("topic page", async ({ page }) => {
+      await page.goto("/topics/hooks");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await scan(page)).toEqual([]);
+    });
+
     test("blog index", async ({ page }) => {
       await page.goto("/blog");
       expect(await scan(page)).toEqual([]);

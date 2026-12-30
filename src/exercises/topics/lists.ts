@@ -666,4 +666,163 @@ export default function App() {
       { id: "derive", requirementId: "derive", label: "Uses a single piece of state", kind: "static", rule: { rule: "usesHook", hook: "useState", min: 1, max: 1 } },
     ],
   },
+  {
+    id: "lists-select-all",
+    topic: "lists",
+    title: "Select all with an indeterminate checkbox",
+    difficulty: "Hard",
+    solutionExplanation: `Keep selected ids in state. The header checkbox is checked only when every row is selected. \`indeterminate\` is a DOM property, not a React attribute, so set it on a ref whenever the selection is partial.`,
+    description: `Build a selectable list with a **Select all** checkbox.
+
+When some but not all rows are selected, the header checkbox should look mixed: set its \`indeterminate\` property. React cannot set that through JSX, so use a ref.`,
+    requirements: [
+      { id: "rows", text: "Render Ada, Grace and Linus as rows with a checkbox labelled with the person's name." },
+      { id: "toggle", text: "Checking a row selects it. Unchecking it clears that row. Show `Selected: N` in `data-testid=\"count\"`." },
+      { id: "all", text: "The checkbox labelled `Select all` selects every row, or clears every row when they are all selected." },
+      { id: "mixed", text: "When some but not all rows are selected, the Select all checkbox is `indeterminate`. Use `useRef` to set that DOM property." },
+    ],
+    starterCode: `const people = [
+  { id: 'a', name: 'Ada' },
+  { id: 'g', name: 'Grace' },
+  { id: 'l', name: 'Linus' },
+];
+
+export default function App() {
+  return (
+    <div>
+      <label>
+        <input type="checkbox" /> Select all
+      </label>
+      <ul>
+        {people.map((person) => (
+          <li key={person.id}>
+            <label>
+              <input type="checkbox" /> {person.name}
+            </label>
+          </li>
+        ))}
+      </ul>
+      <p data-testid="count">Selected: 0</p>
+    </div>
+  );
+}
+`,
+    referenceSolution: `import { useEffect, useRef, useState } from 'react';
+
+const people = [
+  { id: 'a', name: 'Ada' },
+  { id: 'g', name: 'Grace' },
+  { id: 'l', name: 'Linus' },
+];
+
+export default function App() {
+  const [selected, setSelected] = useState([]);
+  const allRef = useRef(null);
+  const allChecked = selected.length === people.length;
+  const mixed = selected.length > 0 && !allChecked;
+
+  useEffect(() => {
+    if (allRef.current) allRef.current.indeterminate = mixed;
+  }, [mixed]);
+
+  function toggle(id) {
+    setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+  }
+
+  function toggleAll() {
+    setSelected(allChecked ? [] : people.map((person) => person.id));
+  }
+
+  return (
+    <div>
+      <label>
+        <input ref={allRef} type="checkbox" checked={allChecked} onChange={toggleAll} /> Select all
+      </label>
+      <ul>
+        {people.map((person) => (
+          <li key={person.id}>
+            <label>
+              <input
+                type="checkbox"
+                checked={selected.includes(person.id)}
+                onChange={() => toggle(person.id)}
+              />{' '}
+              {person.name}
+            </label>
+          </li>
+        ))}
+      </ul>
+      <p data-testid="count">Selected: {selected.length}</p>
+    </div>
+  );
+}
+`,
+    checks: [
+      {
+        id: "rows",
+        requirementId: "rows",
+        label: "Renders a checkbox per person",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          for (const name of ["Ada", "Grace", "Linus"]) {
+            const box = t.screen.queryByLabelText(name) as HTMLInputElement | null;
+            t.assert(box && box.type === "checkbox", 'Expected a checkbox labelled "' + name + '".');
+          }
+          t.assert(t.screen.queryByLabelText("Select all"), 'Expected a checkbox labelled "Select all".');
+        },
+      },
+      {
+        id: "toggle",
+        requirementId: "toggle",
+        label: "Row checkboxes update the count",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.click(t.screen.getByLabelText("Ada"));
+          t.expect(t.screen.getByTestId("count").textContent?.trim(), "Count after selecting Ada").toBe("Selected: 1");
+          await t.click(t.screen.getByLabelText("Grace"));
+          t.expect(t.screen.getByTestId("count").textContent?.trim(), "Count after selecting Grace").toBe("Selected: 2");
+          await t.click(t.screen.getByLabelText("Ada"));
+          t.expect(t.screen.getByTestId("count").textContent?.trim(), "Count after clearing Ada").toBe("Selected: 1");
+        },
+      },
+      {
+        id: "all",
+        requirementId: "all",
+        label: "Select all checks and clears every row",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.click(t.screen.getByLabelText("Select all"));
+          t.expect(t.screen.getByTestId("count").textContent?.trim(), "Count after Select all").toBe("Selected: 3");
+          t.assert((t.screen.getByLabelText("Ada") as HTMLInputElement).checked, "Ada should be selected.");
+          t.assert((t.screen.getByLabelText("Linus") as HTMLInputElement).checked, "Linus should be selected.");
+          await t.click(t.screen.getByLabelText("Select all"));
+          t.expect(t.screen.getByTestId("count").textContent?.trim(), "Count after clearing all").toBe("Selected: 0");
+          t.assert(!(t.screen.getByLabelText("Grace") as HTMLInputElement).checked, "Grace should be cleared.");
+        },
+      },
+      {
+        id: "mixed",
+        requirementId: "mixed",
+        label: "Partial selection sets indeterminate",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const all = t.screen.getByLabelText("Select all") as HTMLInputElement;
+          t.assert(!all.indeterminate, "Select all should not start indeterminate.");
+          await t.click(t.screen.getByLabelText("Ada"));
+          t.assert(all.indeterminate, "Select all should be indeterminate when only some rows are selected.");
+          t.assert(!all.checked, "Select all should not be checked when the selection is partial.");
+          await t.click(t.screen.getByLabelText("Grace"));
+          await t.click(t.screen.getByLabelText("Linus"));
+          t.assert(!all.indeterminate, "Select all should not be indeterminate when every row is selected.");
+          t.assert(all.checked, "Select all should be checked when every row is selected.");
+        },
+      },
+      { id: "use-ref", requirementId: "mixed", label: "Uses useRef", kind: "static", rule: { rule: "usesHook", hook: "useRef" } },
+      { id: "keys", requirementId: "rows", label: "List items have keys", kind: "static", rule: { rule: "listItemsHaveKeys" } },
+    ],
+  },
 ];

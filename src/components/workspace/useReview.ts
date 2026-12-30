@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import type { ClientExercise } from "@/exercises/types";
 import { trackEvent } from "@/lib/analytics";
 import { loadBabel } from "@/lib/compile";
+import { saveAccountProgress } from "@/lib/account-progress";
 import { loadProgress, recordSubmission } from "@/lib/progress";
 import { buildReport, evaluateCode } from "@/lib/review/evaluate";
 import { mergeAiReview } from "@/lib/review/merge";
@@ -53,6 +54,7 @@ export function useReview(exercise: ClientExercise, aiEnabled: boolean) {
 
       const previous = loadProgress(exercise.id);
       recordSubmission(exercise.id, evaluation.verdict);
+      void saveAccountProgress(exercise.id);
       trackEvent("submission_result", {
         exercise_id: exercise.id,
         topic: exercise.topic,

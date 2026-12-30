@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getArticles } from "@/blog";
 import { ArticleCard } from "@/components/blog/ArticleCard";
+import { HOME_TOPIC_PREVIEW_LIMIT } from "@/components/home/preview";
 import { OverallProgress, TopicExercises } from "@/components/home/TopicExercises";
 import { getExerciseSummaries, topics } from "@/exercises";
 
@@ -49,13 +50,17 @@ export default function Home() {
             <header className="space-y-1 px-4 pt-4 pb-3">
               <p className="font-mono text-[11px] text-muted">{String(index + 1).padStart(2, "0")}</p>
               <h2 id={`${topic.id}-title`} className="font-semibold">
-                {topic.title}
+                <Link href={`/topics/${topic.id}`} className="hover:text-accent">
+                  {topic.title}
+                </Link>
               </h2>
               <p className="text-sm text-muted">{topic.blurb}</p>
             </header>
             <TopicExercises
               topicTitle={topic.title}
               exercises={exercises.filter((exercise) => exercise.topic === topic.id)}
+              previewLimit={HOME_TOPIC_PREVIEW_LIMIT}
+              allHref={`/topics/${topic.id}`}
             />
           </section>
         ))}

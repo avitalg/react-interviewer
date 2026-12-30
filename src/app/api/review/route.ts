@@ -1,6 +1,8 @@
+import { auth } from "@clerk/nextjs/server";
 import { connection } from "next/server";
 import { z } from "zod";
 import { getExercise } from "@/exercises";
+import { requiresAccount } from "@/lib/access";
 import { describeAiError, isAiConfigured, reviewWithAi } from "@/lib/review/ai";
 import type { ReviewRequest } from "@/lib/review/types";
 
@@ -29,10 +31,6 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  if (!isAiConfigured()) {
-    return Response.json({ error: "AI review is not configured." }, { status: 503 });
-  }
-
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return Response.json({ error: "Invalid review request." }, { status: 400 });
@@ -42,6 +40,13 @@ export async function POST(request: Request) {
   const exercise = getExercise(body.exerciseId);
   if (!exercise) {
     return Response.json({ error: "Unknown exercise." }, { status: 404 });
+  }
+  if (requiresAccount(exercise) && !(await auth()).userId) {
+    return Response.json({ error: "Sign in required." }, { status: 401 });
+  }
+
+  if (!isAiConfigured()) {
+    return Response.json({ error: "AI review is not configured." }, { status: 503 });
   }
 
   try {

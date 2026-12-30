@@ -5,7 +5,9 @@ import { useState } from "react";
 import type { FollowingExercise, TopicId } from "@/exercises/types";
 import { trackEvent } from "@/lib/analytics";
 import type { ExerciseStatus } from "@/lib/progress";
+import { AccountMark } from "@/components/exercise/AccountMark";
 import { DifficultyBadge, StatusPill, cx } from "@/components/ui";
+import { requiresAccount } from "@/lib/access";
 
 const MINIMIZED_KEY = "rip:try-next-minimized";
 
@@ -31,23 +33,26 @@ export function SuggestedNext({
   currentTopic,
   fromExerciseId,
   variant = "panel",
+  compact = false,
 }: {
   suggestions: FollowingExercise[];
   statuses: Record<string, ExerciseStatus | undefined>;
   currentTopic: TopicId;
   fromExerciseId: string;
   variant?: "panel" | "inline";
+  compact?: boolean;
 }) {
   const collapsible = variant === "panel";
   const [minimized, setMinimized] = useState(() => collapsible && readMinimized());
   if (suggestions.length === 0) return null;
 
   const collapsed = collapsible && minimized;
+  const padX = compact ? "px-4" : "px-6";
   const list = (
     <ul
       id={collapsible ? "suggested-next-list" : undefined}
       hidden={collapsed}
-      className={collapsible ? "px-6 pb-3" : undefined}
+      className={collapsible ? `${padX} pb-3` : undefined}
     >
       {suggestions.map((suggestion) => {
         const differentTopic = suggestion.topic !== currentTopic;
@@ -66,7 +71,8 @@ export function SuggestedNext({
               }
             >
               <span className="min-w-0 flex-1 truncate text-sm text-fg group-hover:text-accent">{suggestion.title}</span>
-              {differentTopic ? (
+              {requiresAccount(suggestion) ? <AccountMark /> : null}
+              {differentTopic && !compact ? (
                 <span className="hidden max-w-28 shrink-0 truncate text-xs text-muted lg:inline">{suggestion.topicTitle}</span>
               ) : null}
               <DifficultyBadge difficulty={suggestion.difficulty} />
@@ -99,7 +105,10 @@ export function SuggestedNext({
                 return next;
               });
             }}
-            className="flex w-full cursor-pointer items-center justify-between gap-2 px-6 py-3 text-left select-none hover:text-fg"
+            className={cx(
+              "flex w-full cursor-pointer items-center justify-between gap-2 py-3 text-left select-none hover:text-fg",
+              padX,
+            )}
           >
             <span>Try next</span>
             <span className="flex items-center gap-2">

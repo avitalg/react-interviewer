@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import robots from "@/app/robots";
 import { articles } from "@/blog/posts";
 import { allExercises } from "@/exercises/all";
+import { topics } from "@/exercises/topics";
 import { productionSiteUrl } from "@/lib/site";
 import { buildSitemap } from "@/lib/sitemap";
 
 describe("sitemap", () => {
-  it("lists the home page, blog, every article, and every exercise on the production origin", () => {
+  it("lists the home page, blog, every article, every topic, and every exercise on the production origin", () => {
     const entries = buildSitemap();
     const urls = entries.map((entry) => new URL(entry.url));
     const paths = urls.map((url) => url.pathname);
@@ -20,12 +21,15 @@ describe("sitemap", () => {
     for (const article of articles) {
       expect(paths).toContain(`/blog/${article.slug}`);
     }
+    for (const topic of topics) {
+      expect(paths).toContain(`/topics/${topic.id}`);
+    }
     for (const exercise of allExercises) {
       expect(paths).toContain(`/exercise/${exercise.id}`);
     }
 
     expect(new Set(paths).size).toBe(paths.length);
-    expect(paths).toHaveLength(2 + articles.length + allExercises.length);
+    expect(paths).toHaveLength(2 + articles.length + topics.length + allExercises.length);
   });
 });
 

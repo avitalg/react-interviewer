@@ -1,5 +1,5 @@
 import type { Exercise } from "../types";
-import type { TestApi } from "@/sandbox/types";
+import type { MockResponse, TestApi } from "@/sandbox/types";
 
 export const conditionalExercises: Exercise[] = [
   {
@@ -421,6 +421,148 @@ export default function App() {
           t.assert(t.screen.queryByText("Subscribe"), "Clicking inside the dialog should not close it.");
           await t.click(t.screen.getByTestId("backdrop"));
           t.assert(!t.screen.queryByText("Subscribe"), "Clicking the backdrop should close the dialog.");
+        },
+      },
+    ],
+  },
+  {
+    id: "cond-request-status",
+    topic: "conditional",
+    title: "Idle, loading, empty, error, success",
+    difficulty: "Hard",
+    solutionExplanation: `Keep one \`status\` value and render exactly one branch for it. Don't leave the previous success on screen while a new request is loading, and don't treat an empty list as an error.`,
+    description: `A **Load users** button fetches \`/api/users\`. The screen should show exactly one of: idle, loading, error, empty, or the list.
+
+These five states are easy to mix up. Derive the UI from a single status instead of several overlapping booleans.`,
+    requirements: [
+      { id: "idle", text: "Start idle: show `Click to load users` and a **Load users** button. Do not fetch until the button is clicked." },
+      { id: "loading", text: "While the request is in flight, show `Loading…` and hide the idle message." },
+      { id: "success", text: "A successful response `{ users: [{ id, name }] }` renders each name in an `<li>`." },
+      { id: "empty", text: "A successful response with `users: []` shows `No users found` and no list." },
+      { id: "error", text: "A failed request shows `Could not load users`." },
+    ],
+    mockApi: (url): MockResponse => {
+      if (url.pathname !== "/api/users") return { status: 404, body: { error: "Not found" } };
+      return {
+        delay: 40,
+        body: {
+          users: [
+            { id: 1, name: "Ada" },
+            { id: 2, name: "Grace" },
+          ],
+        },
+      };
+    },
+    starterCode: `export default function App() {
+  return (
+    <div>
+      <p>Click to load users</p>
+      <button>Load users</button>
+    </div>
+  );
+}
+`,
+    referenceSolution: `import { useState } from 'react';
+
+export default function App() {
+  const [status, setStatus] = useState('idle');
+  const [users, setUsers] = useState([]);
+
+  async function load() {
+    setStatus('loading');
+    try {
+      const response = await fetch('/api/users');
+      if (!response.ok) throw new Error('Request failed');
+      const data = await response.json();
+      setUsers(data.users);
+      setStatus(data.users.length === 0 ? 'empty' : 'success');
+    } catch {
+      setUsers([]);
+      setStatus('error');
+    }
+  }
+
+  return (
+    <div>
+      {status === 'idle' && <p>Click to load users</p>}
+      {status === 'loading' && <p>Loading…</p>}
+      {status === 'error' && <p>Could not load users</p>}
+      {status === 'empty' && <p>No users found</p>}
+      {status === 'success' && (
+        <ul>
+          {users.map((user) => (
+            <li key={user.id}>{user.name}</li>
+          ))}
+        </ul>
+      )}
+      <button onClick={load}>Load users</button>
+    </div>
+  );
+}
+`,
+    checks: [
+      {
+        id: "idle",
+        requirementId: "idle",
+        label: "Starts idle and waits for the button",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          t.assert(t.screen.queryByText("Click to load users"), 'Show "Click to load users" before the first request.');
+          await t.sleep(50);
+          t.expect(t.fetchCalls.length, "Requests sent before clicking Load users").toBe(0);
+        },
+      },
+      {
+        id: "loading",
+        requirementId: "loading",
+        label: "Shows Loading while the request is in flight",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.mockFetch(() => ({ delay: 80, body: { users: [{ id: 1, name: "Ada" }] } }));
+          await t.render();
+          await t.click(t.screen.getByRole("button", { name: "Load users" }));
+          t.assert(t.screen.queryByText("Loading…"), 'Show "Loading…" while the request is in flight.');
+          t.assert(!t.screen.queryByText("Click to load users"), "Hide the idle message while loading.");
+          await t.waitFor(() => t.assert(t.screen.queryByText("Ada"), "Ada should appear after the request."));
+        },
+      },
+      {
+        id: "success",
+        requirementId: "success",
+        label: "Renders the loaded users",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.click(t.screen.getByRole("button", { name: "Load users" }));
+          await t.waitFor(() =>
+            t.expect(t.screen.$$("li").map((li) => li.textContent?.trim()), "Loaded users").toEqual(["Ada", "Grace"]),
+          );
+        },
+      },
+      {
+        id: "empty",
+        requirementId: "empty",
+        label: "Shows the empty state",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.mockFetch(() => ({ delay: 10, body: { users: [] } }));
+          await t.render();
+          await t.click(t.screen.getByRole("button", { name: "Load users" }));
+          await t.waitFor(() => t.assert(t.screen.queryByText("No users found"), 'Show "No users found" for an empty list.'));
+          t.expect(t.screen.$$("li").length, "List items in the empty state").toBe(0);
+        },
+      },
+      {
+        id: "error",
+        requirementId: "error",
+        label: "Shows the error state",
+        kind: "runtime",
+        async run(t: TestApi) {
+          t.mockFetch(() => ({ delay: 10, status: 500, body: { error: "nope" } }));
+          await t.render();
+          await t.click(t.screen.getByRole("button", { name: "Load users" }));
+          await t.waitFor(() => t.assert(t.screen.queryByText("Could not load users"), 'Show "Could not load users" when the request fails.'));
         },
       },
     ],

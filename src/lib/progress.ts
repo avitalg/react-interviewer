@@ -73,6 +73,45 @@ export function loadProgress(id: string): Progress {
   return parseProgress(read(progressKey(id)));
 }
 
+export function writeProgress(id: string, progress: Progress) {
+  write(progressKey(id), JSON.stringify(progress));
+}
+
+/** Progress records currently stored in this browser. Draft code is not included. */
+export function listLocalProgress(): { exerciseId: string; progress: Progress }[] {
+  if (typeof localStorage === "undefined") return [];
+  const records: { exerciseId: string; progress: Progress }[] = [];
+  try {
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (!key?.startsWith("rip:progress:")) continue;
+      const exerciseId = key.slice("rip:progress:".length);
+      if (!exerciseId) continue;
+      records.push({ exerciseId, progress: parseProgress(read(key)) });
+    }
+  } catch {
+    return [];
+  }
+  return records;
+}
+
+/** Drop progress records that are not in `keep`. Used when a different account signs in. */
+export function clearProgressExcept(keep: Set<string>) {
+  for (const record of listLocalProgress()) {
+    if (!keep.has(record.exerciseId)) write(progressKey(record.exerciseId), null);
+  }
+}
+
+const accountUserKey = "rip:account-user";
+
+export function readAccountUser(): string | null {
+  return read(accountUserKey);
+}
+
+export function writeAccountUser(userId: string) {
+  write(accountUserKey, userId);
+}
+
 export function recordSubmission(id: string, verdict: Verdict) {
   const progress = loadProgress(id);
   const next: Progress = {

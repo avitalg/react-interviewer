@@ -1,6 +1,7 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { HOME_TOPIC_PREVIEW_LIMIT } from "@/components/home/preview";
 import { OverallProgress, ProgressBar, TopicExercises } from "@/components/home/TopicExercises";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { trackEvent } from "@/lib/analytics";
@@ -48,12 +49,70 @@ describe("TopicExercises (HOME)", () => {
     expect(screen.getByText("0/3")).toBeInTheDocument();
   });
 
+  it("marks a Hard exercise as needing an account", () => {
+    renderTopic();
+    const hard = screen.getByRole("link", { name: /Undo redo/ });
+    expect(hard).toHaveAccessibleName(/Sign in for free to open this Hard exercise/);
+    expect(screen.getByRole("link", { name: /Counter/ })).not.toHaveAccessibleName(/Sign in for free to open this Hard exercise/);
+  });
+
   it("links to each exercise and tracks the click (HOME-007)", async () => {
     renderTopic();
     const link = screen.getByRole("link", { name: /Todo list/ });
     expect(link).toHaveAttribute("href", "/exercise/b");
     await userEvent.click(link);
     expect(trackEvent).toHaveBeenCalledWith("exercise_select", { exercise_id: "b", topic: "state", difficulty: "Medium" });
+  });
+
+  it("shows at most five exercises and a link to the full topic list", () => {
+    const many = [
+      ...exercises,
+      { id: "d", topic: "state", title: "Fourth", difficulty: "Easy" },
+      { id: "e", topic: "state", title: "Fifth", difficulty: "Medium" },
+      { id: "f", topic: "state", title: "Sixth", difficulty: "Hard" },
+    ] as const;
+    render(
+      <TopicExercises
+        topicTitle="State"
+        exercises={[...many]}
+        previewLimit={HOME_TOPIC_PREVIEW_LIMIT}
+        allHref="/topics/state"
+      />,
+    );
+    expect(screen.getByText("0/6")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Fifth/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Sixth/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "All exercises" })).toHaveAttribute("href", "/topics/state");
+  });
+
+  it("hides the full-list link when a topic has fewer than five exercises", () => {
+    render(
+      <TopicExercises
+        topicTitle="State"
+        exercises={[...exercises]}
+        previewLimit={HOME_TOPIC_PREVIEW_LIMIT}
+        allHref="/topics/state"
+      />,
+    );
+    expect(screen.getByRole("link", { name: /Todo list/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "All exercises" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the full-list link when a topic has five exercises", () => {
+    const five = [
+      ...exercises,
+      { id: "d", topic: "state", title: "Fourth", difficulty: "Easy" },
+      { id: "e", topic: "state", title: "Fifth", difficulty: "Medium" },
+    ] as const;
+    render(
+      <TopicExercises
+        topicTitle="State"
+        exercises={[...five]}
+        previewLimit={HOME_TOPIC_PREVIEW_LIMIT}
+        allHref="/topics/state"
+      />,
+    );
+    expect(screen.getByRole("link", { name: "All exercises" })).toHaveAttribute("href", "/topics/state");
   });
 
   it("handles an empty topic without NaN (HOME-005)", () => {

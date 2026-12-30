@@ -364,6 +364,7 @@ describe("layout", () => {
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: true, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
     setup();
+    expect(screen.getByRole("separator", { name: "Resize task and editor" })).toBeInTheDocument();
     expect(screen.getByRole("separator", { name: "Resize editor and output" })).toBeInTheDocument();
     expect(editor()).toBeInTheDocument();
   });
@@ -382,6 +383,7 @@ describe("layout", () => {
     matches = true;
     act(() => listeners.forEach((cb) => cb()));
     expect(screen.getByRole("separator", { name: "Resize editor and output" })).toBeInTheDocument();
+    expect(screen.getByRole("separator", { name: "Resize task and editor" })).toBeInTheDocument();
     expect(editor()).toHaveValue("// mine");
   });
 });

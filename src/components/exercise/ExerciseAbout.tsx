@@ -24,7 +24,7 @@ export function ExerciseAbout({ exercise }: { exercise: Exercise }) {
           </h2>
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
             {topic ? (
-              <Link href="/" className="hover:text-fg">
+              <Link href={`/topics/${topic.id}`} className="hover:text-fg">
                 {topic.title}
               </Link>
             ) : null}

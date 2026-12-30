@@ -636,4 +636,191 @@ export default function App() {
       },
     ],
   },
+  {
+    id: "state-tic-tac-toe",
+    topic: "state",
+    title: "Tic-tac-toe",
+    difficulty: "Hard",
+    solutionExplanation: `Keep the nine squares and whose turn it is in state. A click writes the current mark only when the square is empty and there is no winner. Derive the winner and the status text during render instead of storing them separately. Reset restores the empty board.`,
+    description: `Build tic-tac-toe. Two players take turns placing **X** and **O**. The game ends when someone gets three in a row, or when the board is full.
+
+The starter draws the board but never stores a move.`,
+    requirements: [
+      { id: "board", text: "Render 9 buttons with `aria-label` `Square 1` through `Square 9`. X starts." },
+      { id: "play", text: "Clicking an empty square places the current player's mark and switches turns. Clicking a filled square does nothing." },
+      { id: "status", text: "Show `Next: X` or `Next: O` in `data-testid=\"status\"`. When someone wins, show `Winner: X` or `Winner: O`. When the board is full with no winner, show `Draw`." },
+      { id: "lock", text: "After a winner or a draw, further clicks do not change the board." },
+      { id: "reset", text: "**Reset** clears the board and starts again with X." },
+    ],
+    starterCode: `export default function App() {
+  return (
+    <div>
+      <p data-testid="status">Next: X</p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 48px)', gap: 4 }}>
+        {Array.from({ length: 9 }, (_, index) => (
+          <button key={index} aria-label={'Square ' + (index + 1)} style={{ height: 48 }}>
+            {/* mark */}
+          </button>
+        ))}
+      </div>
+      <button>Reset</button>
+    </div>
+  );
+}
+`,
+    referenceSolution: `import { useState } from 'react';
+
+function winnerOf(squares) {
+  const lines = [
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8],
+    [0, 3, 6],
+    [1, 4, 7],
+    [2, 5, 8],
+    [0, 4, 8],
+    [2, 4, 6],
+  ];
+  for (const [a, b, c] of lines) {
+    if (squares[a] && squares[a] === squares[b] && squares[a] === squares[c]) return squares[a];
+  }
+  return null;
+}
+
+export default function App() {
+  const [squares, setSquares] = useState(Array(9).fill(null));
+  const [xIsNext, setXIsNext] = useState(true);
+  const winner = winnerOf(squares);
+  const draw = !winner && squares.every(Boolean);
+  const locked = Boolean(winner) || draw;
+
+  function play(index) {
+    if (locked || squares[index]) return;
+    const next = squares.slice();
+    next[index] = xIsNext ? 'X' : 'O';
+    setSquares(next);
+    setXIsNext(!xIsNext);
+  }
+
+  function reset() {
+    setSquares(Array(9).fill(null));
+    setXIsNext(true);
+  }
+
+  let status = 'Next: ' + (xIsNext ? 'X' : 'O');
+  if (winner) status = 'Winner: ' + winner;
+  else if (draw) status = 'Draw';
+
+  return (
+    <div>
+      <p data-testid="status">{status}</p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 48px)', gap: 4 }}>
+        {squares.map((mark, index) => (
+          <button key={index} aria-label={'Square ' + (index + 1)} style={{ height: 48 }} onClick={() => play(index)}>
+            {mark}
+          </button>
+        ))}
+      </div>
+      <button onClick={reset}>Reset</button>
+    </div>
+  );
+}
+`,
+    checks: [
+      { id: "state", requirementId: "play", label: "Keeps the board in state", kind: "static", rule: { rule: "usesHook", hook: "useState" } },
+      {
+        id: "board",
+        requirementId: "board",
+        label: "Renders nine labelled squares",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          for (let n = 1; n <= 9; n++) {
+            const square = t.screen.queryByRole("button", { name: "Square " + n });
+            t.assert(square, 'Expected a button labelled "Square ' + n + '".');
+            t.expect((square.textContent ?? "").trim(), "Square " + n + " starts empty").toBe("");
+          }
+          t.expect(t.screen.getByTestId("status").textContent?.trim(), "Initial status").toBe("Next: X");
+        },
+      },
+      {
+        id: "play",
+        requirementId: "play",
+        label: "Clicks place marks and skip filled squares",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.click(t.screen.getByRole("button", { name: "Square 1" }));
+          t.expect(t.screen.getByRole("button", { name: "Square 1" }).textContent?.trim(), "First move").toBe("X");
+          t.expect(t.screen.getByTestId("status").textContent?.trim(), "Status after X").toBe("Next: O");
+          await t.click(t.screen.getByRole("button", { name: "Square 1" }));
+          t.expect(t.screen.getByRole("button", { name: "Square 1" }).textContent?.trim(), "Filled square stays X").toBe("X");
+          await t.click(t.screen.getByRole("button", { name: "Square 2" }));
+          t.expect(t.screen.getByRole("button", { name: "Square 2" }).textContent?.trim(), "Second move").toBe("O");
+          t.expect(t.screen.getByTestId("status").textContent?.trim(), "Status after O").toBe("Next: X");
+        },
+      },
+      {
+        id: "status",
+        requirementId: "status",
+        label: "Shows a winner",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.click(t.screen.getByRole("button", { name: "Square 1" }));
+          await t.click(t.screen.getByRole("button", { name: "Square 4" }));
+          await t.click(t.screen.getByRole("button", { name: "Square 2" }));
+          await t.click(t.screen.getByRole("button", { name: "Square 5" }));
+          await t.click(t.screen.getByRole("button", { name: "Square 3" }));
+          t.expect(t.screen.getByTestId("status").textContent?.trim(), "Status after X wins").toBe("Winner: X");
+        },
+      },
+      {
+        id: "draw",
+        requirementId: "status",
+        label: "Shows a draw",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          // X O X / X O O / O X X
+          for (const n of [1, 2, 3, 5, 4, 6, 8, 7, 9]) {
+            await t.click(t.screen.getByRole("button", { name: "Square " + n }));
+          }
+          t.expect(t.screen.getByTestId("status").textContent?.trim(), "Status after a full board").toBe("Draw");
+        },
+      },
+      {
+        id: "lock",
+        requirementId: "lock",
+        label: "The board locks after the game ends",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.click(t.screen.getByRole("button", { name: "Square 1" }));
+          await t.click(t.screen.getByRole("button", { name: "Square 4" }));
+          await t.click(t.screen.getByRole("button", { name: "Square 2" }));
+          await t.click(t.screen.getByRole("button", { name: "Square 5" }));
+          await t.click(t.screen.getByRole("button", { name: "Square 3" }));
+          await t.click(t.screen.getByRole("button", { name: "Square 6" }));
+          t.expect(t.screen.getByRole("button", { name: "Square 6" }).textContent?.trim(), "Square 6 after the win").toBe("");
+          t.expect(t.screen.getByTestId("status").textContent?.trim(), "Winner stays on screen").toBe("Winner: X");
+        },
+      },
+      {
+        id: "reset",
+        requirementId: "reset",
+        label: "Reset starts a new game",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.click(t.screen.getByRole("button", { name: "Square 1" }));
+          await t.click(t.screen.getByRole("button", { name: "Reset" }));
+          t.expect(t.screen.getByRole("button", { name: "Square 1" }).textContent?.trim(), "Square 1 after reset").toBe("");
+          t.expect(t.screen.getByTestId("status").textContent?.trim(), "Status after reset").toBe("Next: X");
+          await t.click(t.screen.getByRole("button", { name: "Square 9" }));
+          t.expect(t.screen.getByRole("button", { name: "Square 9" }).textContent?.trim(), "First move of the new game").toBe("X");
+        },
+      },
+    ],
+  },
 ];

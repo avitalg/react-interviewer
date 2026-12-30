@@ -540,4 +540,119 @@ export default function App() {
       { id: "no-mutation", requirementId: "architecture", label: "The reducer doesn't mutate state", kind: "static", rule: { rule: "noStateMutation" } },
     ],
   },
+  {
+    id: "ctx-split-renders",
+    topic: "context",
+    title: "Split context to avoid extra renders",
+    difficulty: "Hard",
+    solutionExplanation: `One context that holds \`{ count, increment }\` is a new object every render, so every consumer re-renders. Split state and the updater into two contexts, keep \`increment\` stable, and wrap \`Toolbar\` in \`memo\`. Clicking Increment then re-renders \`Display\` and leaves \`Toolbar\` alone.`,
+    description: `\`Display\` and \`Toolbar\` share a counter through context. They currently share one value object, so clicking **Increment** re-renders both.
+
+Split the count and the \`increment\` function into two contexts. Keep \`increment\` stable with \`useCallback\`, and wrap \`Toolbar\` in \`React.memo\` so a parent re-render does not redraw it. \`Display\` should re-render when the count changes. \`Toolbar\` should not.`,
+    requirements: [
+      { id: "count", text: "Show the count in `data-testid=\"count\"`, starting at `0`. **Increment** adds 1." },
+      { id: "logs", text: "Keep the `console.log('render Display')` and `console.log('render Toolbar')` lines." },
+      { id: "split", text: "Put the count and the increment function in two separate contexts created with `createContext`, read them with `useContext`, and keep `increment` stable with `useCallback`." },
+      { id: "skip", text: "Wrap `Toolbar` in `React.memo`. Clicking **Increment** re-renders `Display` and does not re-render `Toolbar`." },
+    ],
+    starterCode: `import { createContext, useContext, useState } from 'react';
+
+const CountContext = createContext(null);
+
+function Display() {
+  console.log('render Display');
+  const { count } = useContext(CountContext);
+  return <p data-testid="count">{count}</p>;
+}
+
+function Toolbar() {
+  console.log('render Toolbar');
+  const { increment } = useContext(CountContext);
+  return <button onClick={increment}>Increment</button>;
+}
+
+export default function App() {
+  const [count, setCount] = useState(0);
+  return (
+    <CountContext.Provider value={{ count, increment: () => setCount(count + 1) }}>
+      <Display />
+      <Toolbar />
+    </CountContext.Provider>
+  );
+}
+`,
+    referenceSolution: `import { createContext, memo, useCallback, useContext, useState } from 'react';
+
+const CountStateContext = createContext(0);
+const CountActionsContext = createContext(() => {});
+
+function Display() {
+  console.log('render Display');
+  const count = useContext(CountStateContext);
+  return <p data-testid="count">{count}</p>;
+}
+
+const Toolbar = memo(function Toolbar() {
+  console.log('render Toolbar');
+  const increment = useContext(CountActionsContext);
+  return <button onClick={increment}>Increment</button>;
+});
+
+export default function App() {
+  const [count, setCount] = useState(0);
+  const increment = useCallback(() => setCount((n) => n + 1), []);
+  return (
+    <CountStateContext.Provider value={count}>
+      <CountActionsContext.Provider value={increment}>
+        <Display />
+        <Toolbar />
+      </CountActionsContext.Provider>
+    </CountStateContext.Provider>
+  );
+}
+`,
+    checks: [
+      { id: "context", requirementId: "split", label: "Creates context", kind: "static", rule: { rule: "createsContext" } },
+      { id: "use-context", requirementId: "split", label: "Uses useContext", kind: "static", rule: { rule: "usesHook", hook: "useContext" } },
+      { id: "use-callback", requirementId: "split", label: "Uses useCallback", kind: "static", rule: { rule: "usesHook", hook: "useCallback" } },
+      { id: "memo", requirementId: "skip", label: "Toolbar is wrapped in memo", kind: "static", rule: { rule: "usesReactMemo" } },
+      {
+        id: "count",
+        requirementId: "count",
+        label: "Increment updates the count",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          t.expect(t.screen.getByTestId("count").textContent?.trim(), "Initial count").toBe("0");
+          await t.click(t.screen.getByRole("button", { name: "Increment" }));
+          t.expect(t.screen.getByTestId("count").textContent?.trim(), "Count after Increment").toBe("1");
+        },
+      },
+      {
+        id: "logs",
+        requirementId: "logs",
+        label: "Display and Toolbar log when they render",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          t.assert(t.countLogs("render Display") >= 1, 'Keep console.log("render Display").');
+          t.assert(t.countLogs("render Toolbar") >= 1, 'Keep console.log("render Toolbar").');
+        },
+      },
+      {
+        id: "skip",
+        requirementId: "skip",
+        label: "Increment does not re-render Toolbar",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          t.clearLogs();
+          await t.click(t.screen.getByRole("button", { name: "Increment" }));
+          t.expect(t.screen.getByTestId("count").textContent?.trim(), "Count after Increment").toBe("1");
+          t.assert(t.countLogs("render Display") >= 1, "Display should re-render when the count changes.");
+          t.expect(t.countLogs("render Toolbar"), "Toolbar re-renders after Increment").toBe(0);
+        },
+      },
+    ],
+  },
 ];

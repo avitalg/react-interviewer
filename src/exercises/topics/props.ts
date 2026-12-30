@@ -340,4 +340,128 @@ export default function App() {
       { id: "state", requirementId: "select", label: "Keeps the active tab in state", kind: "static", rule: { rule: "usesHook", hook: "useState" } },
     ],
   },
+  {
+    id: "props-render-prop",
+    topic: "props",
+    title: "List with a render prop",
+    difficulty: "Hard",
+    solutionExplanation: `\`List\` owns the \`<ul>\` and the keys, then calls \`renderItem(item)\` for each row. Callers pass a function as a prop, so the same list can show users one way and products another without copying the markup.`,
+    description: `Build a reusable **List** that does not know how to draw a row. The caller passes a \`renderItem\` function, and \`List\` calls it for every item.
+
+This is the render-prop pattern: behaviour stays in \`List\`, presentation stays with the caller.`,
+    requirements: [
+      { id: "list", text: "Create a `List` component that takes `items` and `renderItem`. It renders a `<ul>` with one `<li>` per item, using `item.id` as the `key`." },
+      { id: "render", text: "Each `<li>` contains whatever `renderItem(item)` returns." },
+      { id: "users", text: "`App` renders `<List>` for `users`, and `renderItem` shows `user.name` in a `<strong>`." },
+      { id: "products", text: "`App` also renders `<List>` for `products`, and `renderItem` shows `product.name` and `product.price` as `Keyboard — $50`." },
+    ],
+    starterCode: `const users = [
+  { id: 'u1', name: 'Ada' },
+  { id: 'u2', name: 'Grace' },
+];
+
+const products = [
+  { id: 'p1', name: 'Keyboard', price: 50 },
+  { id: 'p2', name: 'Mouse', price: 20 },
+];
+
+function List({ items, renderItem }) {
+  // TODO: render a <ul> and call renderItem for each item
+  return null;
+}
+
+export default function App() {
+  return (
+    <div>
+      <h2>Users</h2>
+      {/* Render users with List */}
+      <h2>Products</h2>
+      {/* Render products with List */}
+    </div>
+  );
+}
+`,
+    referenceSolution: `const users = [
+  { id: 'u1', name: 'Ada' },
+  { id: 'u2', name: 'Grace' },
+];
+
+const products = [
+  { id: 'p1', name: 'Keyboard', price: 50 },
+  { id: 'p2', name: 'Mouse', price: 20 },
+];
+
+function List({ items, renderItem }) {
+  return (
+    <ul>
+      {items.map((item) => (
+        <li key={item.id}>{renderItem(item)}</li>
+      ))}
+    </ul>
+  );
+}
+
+export default function App() {
+  return (
+    <div>
+      <h2>Users</h2>
+      <List items={users} renderItem={(user) => <strong>{user.name}</strong>} />
+      <h2>Products</h2>
+      <List
+        items={products}
+        renderItem={(product) => (
+          <span>
+            {product.name} — \${product.price}
+          </span>
+        )}
+      />
+    </div>
+  );
+}
+`,
+    checks: [
+      { id: "defines", requirementId: "list", label: "Defines a List component", kind: "static", rule: { rule: "definesComponent", name: "List" } },
+      { id: "uses", requirementId: "users", label: "App renders List", kind: "static", rule: { rule: "usesComponent", name: "List", min: 2 } },
+      { id: "keys", requirementId: "list", label: "List items have keys", kind: "static", rule: { rule: "listItemsHaveKeys" } },
+      {
+        id: "users",
+        requirementId: "users",
+        label: "Users render through the render prop",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const heading = t.screen.getByRole("heading", { name: "Users" });
+          const list = heading.nextElementSibling;
+          t.assert(list && list.tagName === "UL", "The Users heading should be followed by a <ul>.");
+          const names = t.within(list).$$("strong").map((el) => el.textContent?.trim());
+          t.expect(names, "User names").toEqual(["Ada", "Grace"]);
+        },
+      },
+      {
+        id: "products",
+        requirementId: "products",
+        label: "Products render through the render prop",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const heading = t.screen.getByRole("heading", { name: "Products" });
+          const list = heading.nextElementSibling;
+          t.assert(list && list.tagName === "UL", "The Products heading should be followed by a <ul>.");
+          const rows = t.within(list).$$("li").map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim());
+          t.expect(rows, "Product rows").toEqual(["Keyboard — $50", "Mouse — $20"]);
+        },
+      },
+      {
+        id: "render",
+        requirementId: "render",
+        label: "Each row is the renderItem output",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          t.expect(t.screen.$$("strong").map((el) => el.textContent?.trim()), "User rows come from renderItem").toEqual(["Ada", "Grace"]);
+          t.assert(t.screen.queryByText("Keyboard — $50"), "Product rows should come from renderItem.");
+        },
+      },
+    ],
+  },
 ];

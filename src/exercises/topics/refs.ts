@@ -432,4 +432,122 @@ export default function App() {
       { id: "has-cleanup", requirementId: "cleanup", label: "The listener effect returns a cleanup", kind: "static", rule: { rule: "effectHasCleanup" } },
     ],
   },
+  {
+    id: "refs-imperative-handle",
+    topic: "refs",
+    title: "Imperative input handle",
+    difficulty: "Hard",
+    solutionExplanation: `\`forwardRef\` gives \`FancyInput\` the parent ref. \`useImperativeHandle\` publishes a small API — \`focus\` and \`clear\` — instead of the raw DOM node, so the parent can drive the field without knowing its markup.`,
+    description: `\`App\` needs to focus and clear a custom **FancyInput**. A parent cannot call methods on a function component unless the child exposes them.
+
+Use \`forwardRef\` and \`useImperativeHandle\` so the parent ref gets \`{ focus, clear }\`.`,
+    requirements: [
+      { id: "field", text: "`FancyInput` renders a `Search` labelled input (placeholder `Find a talk`)." },
+      { id: "handle", text: "Wrap `FancyInput` in `forwardRef` and expose `focus()` and `clear()` with `useImperativeHandle`." },
+      { id: "focus", text: "**Focus search** focuses the input through the imperative handle. Don't query the DOM with `document.*`." },
+      { id: "clear", text: "**Clear search** empties the input through the imperative handle." },
+    ],
+    starterCode: `import { useRef } from 'react';
+
+function FancyInput({ label, ...props }) {
+  return (
+    <label>
+      {label} <input {...props} />
+    </label>
+  );
+}
+
+export default function App() {
+  const inputRef = useRef(null);
+
+  return (
+    <div>
+      <FancyInput ref={inputRef} label="Search" placeholder="Find a talk" />
+      <button>Focus search</button>
+      <button>Clear search</button>
+    </div>
+  );
+}
+`,
+    referenceSolution: `import { forwardRef, useImperativeHandle, useRef } from 'react';
+
+const FancyInput = forwardRef(function FancyInput({ label, ...props }, ref) {
+  const innerRef = useRef(null);
+
+  useImperativeHandle(ref, () => ({
+    focus() {
+      innerRef.current.focus();
+    },
+    clear() {
+      innerRef.current.value = '';
+      innerRef.current.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+  }));
+
+  return (
+    <label>
+      {label} <input ref={innerRef} {...props} />
+    </label>
+  );
+});
+
+export default function App() {
+  const inputRef = useRef(null);
+
+  return (
+    <div>
+      <FancyInput ref={inputRef} label="Search" placeholder="Find a talk" />
+      <button onClick={() => inputRef.current.focus()}>Focus search</button>
+      <button onClick={() => inputRef.current.clear()}>Clear search</button>
+    </div>
+  );
+}
+`,
+    checks: [
+      { id: "defines", requirementId: "field", label: "Defines FancyInput", kind: "static", rule: { rule: "definesComponent", name: "FancyInput" } },
+      { id: "forwards", requirementId: "handle", label: "Uses forwardRef", kind: "static", rule: { rule: "usesIdentifier", name: "forwardRef" } },
+      { id: "imperative", requirementId: "handle", label: "Uses useImperativeHandle", kind: "static", rule: { rule: "usesIdentifier", name: "useImperativeHandle" } },
+      { id: "use-ref", requirementId: "focus", label: "Uses useRef", kind: "static", rule: { rule: "usesHook", hook: "useRef" } },
+      { id: "no-dom", requirementId: "focus", label: "Doesn't query the DOM directly", kind: "static", rule: { rule: "noDirectDom" } },
+      {
+        id: "field",
+        requirementId: "field",
+        label: "FancyInput renders a Search field",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const input = t.screen.queryByLabelText("Search") as HTMLInputElement | null;
+          t.assert(input && input.tagName === "INPUT", 'Expected an <input> labelled "Search".');
+          t.expect(input.getAttribute("placeholder"), "placeholder").toBe("Find a talk");
+        },
+      },
+      {
+        id: "focus",
+        requirementId: "focus",
+        label: "Focus search focuses the input",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const input = t.screen.getByLabelText("Search") as HTMLInputElement;
+          input.blur();
+          await t.click(t.screen.getByRole("button", { name: "Focus search" }));
+          t.assert(t.document.activeElement === input, 'Clicking "Focus search" should focus the Search input.');
+        },
+      },
+      {
+        id: "clear",
+        requirementId: "clear",
+        label: "Clear search empties the input",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          const input = t.screen.getByLabelText("Search") as HTMLInputElement;
+          await t.type(input, "hooks");
+          t.expect(input.value, "Typed value").toBe("hooks");
+          await t.click(t.screen.getByRole("button", { name: "Clear search" }));
+          t.expect((t.screen.getByLabelText("Search") as HTMLInputElement).value, "Value after Clear search").toBe("");
+        },
+      },
+    ],
+  },
 ];

@@ -6,7 +6,7 @@ Practice React interview exercises in the browser: write code in a live editor, 
 
 ## Features
 
-- **55 exercises** across 12 topics, from JSX through data fetching
+- **68 exercises** across 12 topics, from JSX through data fetching
 - **Live editor and preview** — CodeMirror plus a sandboxed React 18 iframe
 - **Automated checks** — static AST rules (hooks, keys, effects, mutation) and runtime tests that click, type, and assert like a real UI test
 - **Feedback you can act on** — pass / partial / not-yet per requirement, plus a suggested fix you can apply in one click
@@ -17,18 +17,18 @@ Practice React interview exercises in the browser: write code in a live editor, 
 
 | Topic | Exercises |
 | --- | --- |
-| JSX & Components | Profile card, split a page, star rating, error boundary |
-| Props & Composition | Button variants, card slots, compound Tabs |
-| State (`useState`) | Counter, todo list, undo/redo, star rating, reset with key |
-| Effects & Lifecycle | Document title, countdown, stopwatch, stale closure, polling |
-| Events & Forms | Live input, autosave, sign-up validation, dynamic guest list |
-| Lists & Keys | Render, filter, sortable table, pagination |
-| Conditional Rendering | Login view, accordion, accessible modal |
-| Refs (`useRef`) | Focus input, `usePrevious`, outside-click dropdown |
-| Context API | Theme, auth provider, cart with `useReducer` |
-| Custom Hooks | `useToggle`, `createBus` pub/sub, `useLocalStorage`, `useDebounce`, `useWindowSize`, `useInterval` |
-| Performance | `memo`, `useMemo`, `useCallback` |
-| Data Fetching | Loading/error, pagination, abort on search, infinite scroll, optimistic like |
+| JSX & Components | Profile card, split a page, star rating, error boundary, file tree, nested comments |
+| Props & Composition | Button variants, card slots, compound Tabs, render-prop list |
+| State (`useState`) | Counter, todo list, undo/redo, star rating, reset with key, tic-tac-toe |
+| Effects & Lifecycle | Document title, countdown, stopwatch, stale closure, polling, online status |
+| Events & Forms | Live input, autosave, sign-up validation, dynamic guest list, multi-step wizard |
+| Lists & Keys | Render, filter, sortable table, pagination, select all |
+| Conditional Rendering | Login view, accordion, accessible modal, request status |
+| Refs (`useRef`) | Focus input, `usePrevious`, outside-click dropdown, imperative handle |
+| Context API | Theme, auth provider, cart with `useReducer`, split context |
+| Custom Hooks | `useToggle`, `createBus` pub/sub, `useLocalStorage`, `useDebounce`, `useWindowSize`, `useInterval`, `useControllableState` |
+| Performance | `memo`, `useMemo`, `useCallback`, stable memoized props |
+| Data Fetching | Loading/error, pagination, abort on search, infinite scroll, optimistic like, dependent fetch |
 
 ## Getting started
 
