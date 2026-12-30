@@ -1,10 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { requiresAccount } from "@/lib/access";
 import { mergeProgress, mergeProgressLists } from "@/lib/progress-merge";
 import { allExercises } from "@/exercises/all";
 import { topics } from "@/exercises/topics";
 
 describe("requiresAccount", () => {
+  it("gates nothing while the flag is off", () => {
+    vi.stubEnv("NEXT_PUBLIC_HARD_REQUIRES_ACCOUNT", "");
+    expect(allExercises.filter((exercise) => requiresAccount(exercise))).toEqual([]);
+    vi.unstubAllEnvs();
+  });
+
   it("gates only Hard exercises", () => {
     expect(requiresAccount({ difficulty: "Easy" })).toBe(false);
     expect(requiresAccount({ difficulty: "Medium" })).toBe(false);
