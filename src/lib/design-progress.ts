@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import type { DesignAssessment, DesignDraft, DesignStatus } from "@/system-design/types";
+import type { DesignAssessment, DesignDraft, DesignStatus } from "@/design-system/types";
 
 const storageKey = (id: string) => `rip:design:${id}`;
 

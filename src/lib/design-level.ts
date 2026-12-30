@@ -1,4 +1,4 @@
-import type { DesignLevel, DesignReviewResponse } from "@/system-design/types";
+import type { DesignLevel, DesignReviewResponse } from "@/design-system/types";
 
 const rank: Record<DesignLevel, number> = { junior: 0, mid: 1, senior: 2 };
 
