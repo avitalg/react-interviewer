@@ -76,10 +76,23 @@ describe("account progress on a shared browser", () => {
     expect(loadCode("a")).toBeNull();
     expect(getStatus("a")).toBe("not-started");
 
-    saveCode("b", "// typed while signed out", "starter");
+    saveCode("c", "// typed while signed out", "starter");
     await api.sync("user_a");
     expect(loadCode("a")).toBe("// mine");
-    expect(loadCode("b")).toBe("// typed while signed out");
+    expect(loadCode("b")).toBe("// also mine");
+    // The account had no draft here, so nothing replaces it.
+    expect(loadCode("c")).toBe("// typed while signed out");
+  });
+
+  it("does not lose a saved draft when the same exercise is edited while signed out", async () => {
+    const api = fakeApi();
+    saveCode("a", "// my finished solution", "starter");
+    await api.sync("user_a");
+    signOut();
+
+    saveCode("a", "// stray edit", "starter");
+    await api.sync("user_a");
+    expect(loadCode("a")).toBe("// my finished solution");
   });
 
   it("does not pass records on when the first upload failed, and retries them later", async () => {

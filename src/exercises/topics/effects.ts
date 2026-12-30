@@ -703,22 +703,32 @@ export default function App() {
         label: "Window listeners are removed on unmount",
         kind: "runtime",
         async run(t: TestApi) {
-          let active = 0;
+          // Listeners still attached, whether they are removed by hand or by aborting their signal.
+          const live: { type: string; listener: unknown }[] = [];
+          const drop = (type: string, listener: unknown) => {
+            const index = live.findIndex((entry) => entry.type === type && entry.listener === listener);
+            if (index >= 0) live.splice(index, 1);
+          };
           const events = ["online", "offline"];
           const add = t.window.addEventListener;
           const remove = t.window.removeEventListener;
           t.window.addEventListener = function (type: string, ...rest: unknown[]) {
-            if (events.includes(type)) active++;
+            if (events.includes(type)) {
+              const [listener, options] = rest;
+              live.push({ type, listener });
+              const signal = (options as { signal?: AbortSignal } | undefined)?.signal;
+              signal?.addEventListener("abort", () => drop(type, listener));
+            }
             return (add as (...args: unknown[]) => void).call(this, type, ...rest);
           };
           t.window.removeEventListener = function (type: string, ...rest: unknown[]) {
-            if (events.includes(type)) active--;
+            if (events.includes(type)) drop(type, rest[0]);
             return (remove as (...args: unknown[]) => void).call(this, type, ...rest);
           };
           await t.render();
-          t.assert(active >= 2, "Add both online and offline listeners on window.");
+          t.assert(live.length >= 2, "Add both online and offline listeners on window.");
           await t.unmount();
-          t.expect(active, "online/offline listeners left after unmount").toBe(0);
+          t.expect(live.length, "online/offline listeners left after unmount").toBe(0);
         },
       },
       { id: "effect", requirementId: "cleanup", label: "Uses useEffect", kind: "static", rule: { rule: "usesHook", hook: "useEffect" } },

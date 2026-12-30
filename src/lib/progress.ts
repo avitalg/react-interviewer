@@ -150,9 +150,12 @@ export function readStash(userId: string): AccountStash {
   }
 }
 
-/** Put a set-aside draft back, unless a newer one has been typed here since. */
+/**
+ * Put a set-aside draft back. It replaces anything typed for that exercise while signed out,
+ * which may be someone else's and must not cost the account its saved work.
+ */
 export function restoreDraft(id: string, code: string) {
-  if (read(codeKey(id)) === null) write(codeKey(id), code);
+  write(codeKey(id), code);
 }
 
 export function clearStash(userId: string) {

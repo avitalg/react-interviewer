@@ -776,6 +776,29 @@ export default function App() {
         },
       },
       {
+        id: "lines",
+        requirementId: "status",
+        label: "Detects all eight winning lines",
+        kind: "runtime",
+        async run(t: TestApi) {
+          const lines = [
+            [1, 2, 3], [4, 5, 6], [7, 8, 9],
+            [1, 4, 7], [2, 5, 8], [3, 6, 9],
+            [1, 5, 9], [3, 5, 7],
+          ];
+          for (const [a, b, c] of lines) {
+            await t.unmount();
+            await t.render();
+            const others = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => n !== a && n !== b && n !== c);
+            for (const n of [a, others[0], b, others[1], c]) {
+              await t.click(t.screen.getByRole("button", { name: "Square " + n }));
+            }
+            const status = t.screen.getByTestId("status").textContent?.trim();
+            t.expect(status, "Status after X takes squares " + [a, b, c].join(", ")).toBe("Winner: X");
+          }
+        },
+      },
+      {
         id: "draw",
         requirementId: "status",
         label: "Shows a draw",

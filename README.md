@@ -56,7 +56,7 @@ DATABASE_URL=
 
 To route Clerk through this app's own domain, also set `NEXT_PUBLIC_CLERK_PROXY_URL` to its `/__clerk` URL (the proxy is already enabled in `src/proxy.ts`).
 
-The progress table is created on first use. Only solved status, submission count, and last verdict are saved to the account; draft code stays in the browser. Signing out sets the account's progress and drafts aside, so the next person on the same browser starts clean; signing back in restores them.
+The progress table is created on first use. Only solved status, submission count, and last verdict are saved to the account; draft code stays in the browser. Signing out sets the account's progress and drafts aside, so the next person on the same browser starts clean; signing back in restores them, replacing anything typed for the same exercise while signed out.
 
 ## AI reviews
 
