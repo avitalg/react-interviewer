@@ -13,7 +13,7 @@ for (const exercise of allExercises) {
     test(`${exercise.id}: asks a logged-out visitor for an account`, async ({ page }) => {
       await page.goto(`/exercise/${exercise.id}`);
       await expect(page.getByRole("heading", { level: 1, name: exercise.title })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Create an account" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Sign up for free" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Submit" })).toHaveCount(0);
       expect((await page.request.get(`/api/solution/${exercise.id}`)).status()).toBe(401);
     });

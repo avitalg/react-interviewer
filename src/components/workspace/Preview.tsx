@@ -13,7 +13,8 @@ export function PreviewStatusBadge({ status }: { status: PreviewStatus }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-muted" role="status" aria-live="polite">
       <span className={cx("h-1.5 w-1.5 rounded-full", config.dot)} aria-hidden />
-      {config.label}
+      {/* A narrow output column keeps just the dot; the text stays for screen readers. */}
+      <span className="whitespace-nowrap @max-[30rem]:sr-only">{config.label}</span>
     </span>
   );
 }

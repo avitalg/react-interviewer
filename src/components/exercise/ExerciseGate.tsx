@@ -28,7 +28,7 @@ export function ExerciseGate({
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="text-muted">
         Sign in to practice this exercise. Easy and Medium exercises stay open without an account. Your solved progress
-        is saved to the account. The code you type stays in this browser.
+        is saved to the account.
       </p>
       <div className="flex flex-wrap gap-3">
         <ButtonLink
@@ -36,7 +36,7 @@ export function ExerciseGate({
           variant="primary"
           onClick={() => rememberAuthIntent({ kind: "sign_up", source: "hard_exercise_gate", exerciseId })}
         >
-          Create an account
+          Sign up for free
         </ButtonLink>
         <ButtonLink
           href={`/sign-in?redirect_url=${next}`}

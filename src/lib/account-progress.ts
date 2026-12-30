@@ -1,11 +1,12 @@
 "use client";
 
 import {
-  clearStashedProgress,
+  clearStash,
   listLocalProgress,
   loadProgress,
   readAccountUser,
-  readStashedProgress,
+  readStash,
+  restoreDraft,
   stashAccountProgress,
   writeAccountUser,
   writeProgress,
@@ -63,11 +64,14 @@ function localRecords(): AccountProgress[] {
 function claimLocalProgress(userId: string) {
   const owner = readAccountUser();
   if (owner && owner !== userId) stashAccountProgress();
-  writeAccountUser(userId);
-  for (const { exerciseId, progress } of readStashedProgress(userId)) {
+  const stash = readStash(userId);
+  for (const { exerciseId, progress } of stash.progress) {
     writeProgress(exerciseId, mergeProgress(loadProgress(exerciseId), progress));
   }
-  clearStashedProgress(userId);
+  for (const { exerciseId, code } of stash.drafts) restoreDraft(exerciseId, code);
+  clearStash(userId);
+  // Last, so the workspace reloads with the restored drafts already in place.
+  writeAccountUser(userId);
 }
 
 function differs(record: AccountProgress, saved: AccountProgress | undefined) {

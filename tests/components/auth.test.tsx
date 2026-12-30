@@ -52,13 +52,13 @@ describe("ExerciseGate", () => {
     render(<ExerciseGate exerciseId="cond-modal" title="Accessible modal" topic="conditional" />);
     expect(tracked).toHaveBeenCalledWith("hard_exercise_gate", { exercise_id: "cond-modal", topic: "conditional" });
 
-    await userEvent.click(screen.getByRole("link", { name: "Create an account" }));
+    await userEvent.click(screen.getByRole("link", { name: "Sign up for free" }));
     expect(JSON.parse(sessionStorage.getItem(AUTH_INTENT_KEY)!)).toEqual({
       kind: "sign_up",
       source: "hard_exercise_gate",
       exerciseId: "cond-modal",
     });
-    expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Sign up for free" })).toHaveAttribute(
       "href",
       "/sign-up?redirect_url=%2Fexercise%2Fcond-modal",
     );

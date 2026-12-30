@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProgressSync } from "@/components/auth/ProgressSync";
 import { syncAccountProgress } from "@/lib/account-progress";
-import { listLocalProgress, loadProgress, recordSubmission } from "@/lib/progress";
+import { getStatus, listLocalProgress, loadCode, loadProgress, recordSubmission, saveCode } from "@/lib/progress";
 
 const clerk = vi.hoisted(() => ({ auth: { isLoaded: true, userId: null as string | null } }));
 vi.mock("@clerk/nextjs", () => ({ useAuth: () => clerk.auth }));
@@ -65,6 +65,21 @@ describe("account progress on a shared browser", () => {
     await api.sync("user_b");
     expect(api.accounts.user_b.map((record) => record.exerciseId)).toEqual(["b"]);
     expect(localIds()).toEqual(["b"]);
+  });
+
+  it("hides the account's drafts after sign-out and restores them on the next sign-in", async () => {
+    const api = fakeApi();
+    saveCode("a", "// mine", "starter");
+    saveCode("b", "// also mine", "starter");
+    await api.sync("user_a");
+    signOut();
+    expect(loadCode("a")).toBeNull();
+    expect(getStatus("a")).toBe("not-started");
+
+    saveCode("b", "// typed while signed out", "starter");
+    await api.sync("user_a");
+    expect(loadCode("a")).toBe("// mine");
+    expect(loadCode("b")).toBe("// typed while signed out");
   });
 
   it("does not pass records on when the first upload failed, and retries them later", async () => {

@@ -46,7 +46,9 @@ export function TaskPanel({
       open
       className={cx(
         "group border-b border-border bg-surface",
-        fill && "flex min-h-0 flex-1 flex-col overflow-hidden",
+        // The browser wraps a <details> body in ::details-content, which must flex too or long tasks get clipped.
+        fill &&
+          "flex min-h-0 flex-1 flex-col overflow-hidden [&::details-content]:flex [&::details-content]:min-h-0 [&::details-content]:flex-1 [&::details-content]:flex-col [&::details-content]:overflow-hidden",
       )}
     >
       <summary

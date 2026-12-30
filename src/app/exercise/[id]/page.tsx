@@ -41,7 +41,7 @@ async function Exercise({ params }: { params: PageProps<"/exercise/[id]">["param
           <ExerciseLoader exercise={toClientExercise(exercise)} followingExercises={getFollowingExercises(id)} />
         )}
       </div>
-      <ExerciseAbout exercise={exercise} />
+      <ExerciseAbout exercise={exercise} locked={locked} />
     </>
   );
 }

@@ -57,9 +57,14 @@ export function Workspace({
 
   // Persist code (debounced), and flush when the page is hidden or the exercise unmounts.
   const latestCode = useRef(code);
+  const savedCode = useRef(code);
   const persist = useCallback(
     (announce = false) => {
-      saveCode(exercise.id, latestCode.current, exercise.starterCode);
+      // Write only what was edited here. Signing out moves drafts away, and an untouched editor must not put one back.
+      if (latestCode.current !== savedCode.current) {
+        saveCode(exercise.id, latestCode.current, exercise.starterCode);
+        savedCode.current = latestCode.current;
+      }
       if (announce) setJustSaved(true);
     },
     [exercise.id, exercise.starterCode],
@@ -229,8 +234,8 @@ export function Workspace({
 
   const output = (
     <div className="flex h-full min-h-0 flex-col bg-surface">
-      <div className="flex items-center justify-between border-b border-border px-4">
-        <div className="flex" role="tablist" aria-label="Output">
+      <div className="@container flex items-center justify-between border-b border-border px-4">
+        <div className="flex whitespace-nowrap" role="tablist" aria-label="Output">
           <TabButton active={tab === "preview"} onClick={() => setTab("preview")}>
             Preview
           </TabButton>

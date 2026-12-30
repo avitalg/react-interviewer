@@ -172,6 +172,16 @@ describe("autosave", () => {
     expect(stored()).toBe("// a");
   });
 
+  it("does not write a draft back after it was moved out of storage", () => {
+    const { unmount } = setup();
+    type("// a");
+    act(() => void vi.advanceTimersByTime(500));
+    localStorage.clear(); // what signing out does to the draft
+    act(() => void window.dispatchEvent(new Event("pagehide")));
+    unmount();
+    expect(stored()).toBeNull();
+  });
+
   it("survives unavailable storage (WORKSPACE-025)", () => {
     vi.stubGlobal("localStorage", { getItem: () => { throw new Error("x"); }, setItem: () => { throw new Error("x"); }, removeItem: () => { throw new Error("x"); } });
     setup();

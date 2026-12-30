@@ -10,7 +10,7 @@ import { getTopic } from "@/exercises/topics";
  * The workspace itself only renders in the browser, so without this the page's HTML has no text for search engines.
  * Only public fields are used here: never the reference solution.
  */
-export function ExerciseAbout({ exercise }: { exercise: Exercise }) {
+export function ExerciseAbout({ exercise, locked = false }: { exercise: Exercise; locked?: boolean }) {
   const topic = getTopic(exercise.topic);
   const guides = getArticles().filter((article) => article.relatedExercises.includes(exercise.id));
   const requirements = exercise.requirements.map((requirement) => `- ${requirement.text}`).join("\n");
@@ -36,10 +36,12 @@ export function ExerciseAbout({ exercise }: { exercise: Exercise }) {
           <h3 className="font-semibold tracking-tight">What you will practice</h3>
           <Markdown source={requirements} />
         </div>
-        <p className="text-sm text-muted">
-          Write the solution in the editor above, check it against the requirements, and get instant feedback. Everything
-          runs in your browser, and your draft never leaves it.
-        </p>
+        {locked ? null : (
+          <p className="text-sm text-muted">
+            Write the solution in the editor above, check it against the requirements, and get instant feedback. Your code
+            runs in your browser. When AI review is on, submitting also sends it to the reviewer.
+          </p>
+        )}
         {guides.length > 0 ? (
           <div className="space-y-2">
             <h3 className="font-semibold tracking-tight">Read the guide</h3>

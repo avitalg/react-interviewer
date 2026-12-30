@@ -60,7 +60,11 @@ export function SuggestedNext({
           <li key={suggestion.id}>
             <Link
               href={`/exercise/${suggestion.id}`}
-              className="group -mx-2 flex items-center gap-2 rounded-md px-2 py-1.5 transition hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none"
+              // The compact column is too narrow for one line, so the title gets its own.
+              className={cx(
+                "group -mx-2 flex items-center gap-x-2 gap-y-0.5 rounded-md px-2 py-1.5 transition hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none",
+                compact && "flex-wrap",
+              )}
               onClick={() =>
                 trackEvent("exercise_select", {
                   exercise_id: suggestion.id,
@@ -70,13 +74,15 @@ export function SuggestedNext({
                 })
               }
             >
-              <span className="min-w-0 flex-1 truncate text-sm text-fg group-hover:text-accent">{suggestion.title}</span>
+              <span className={cx("min-w-0 truncate text-sm text-fg group-hover:text-accent", compact ? "w-full" : "flex-1")}>
+                {suggestion.title}
+              </span>
               {requiresAccount(suggestion) ? <AccountMark /> : null}
               {differentTopic && !compact ? (
                 <span className="hidden max-w-28 shrink-0 truncate text-xs text-muted lg:inline">{suggestion.topicTitle}</span>
               ) : null}
               <DifficultyBadge difficulty={suggestion.difficulty} />
-              <span className="w-[5.5rem] shrink-0 text-right">
+              <span className={compact ? "shrink-0" : "w-[5.5rem] shrink-0 text-right"}>
                 <StatusPill status={statuses[suggestion.id] ?? "not-started"} />
               </span>
             </Link>
@@ -89,7 +95,11 @@ export function SuggestedNext({
   return (
     <section
       aria-label="Suggested next exercises"
-      className={collapsible ? "border-b border-border bg-surface" : "mt-4"}
+      // In the compact column the task comes first: cap this list and let it scroll on short screens.
+      className={cx(
+        collapsible ? "border-b border-border bg-surface" : "mt-4",
+        compact && "max-h-[42%] shrink-0 overflow-y-auto",
+      )}
     >
       {collapsible ? (
         <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">

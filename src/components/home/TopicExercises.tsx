@@ -72,7 +72,7 @@ export function TopicExercises({
           </li>
         ))}
       </ul>
-      {allHref && exercises.length >= HOME_TOPIC_PREVIEW_LIMIT ? (
+      {allHref && exercises.length > HOME_TOPIC_PREVIEW_LIMIT ? (
         <div className="mt-auto border-t border-border px-4 py-2.5">
           <Link href={allHref} className="text-sm text-accent hover:underline">
             All exercises

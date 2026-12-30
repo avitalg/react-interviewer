@@ -2,17 +2,20 @@
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { useAuth } from "@clerk/nextjs";
 
 const explanation = "Sign in for free to open this Hard exercise.";
 
-/** Lock shown on Hard exercises, which need a signed-in account. */
+/** Lock shown on Hard exercises to visitors who aren't signed in. */
 export function AccountMark() {
+  const { userId } = useAuth();
   const [tip, setTip] = useState<{ top: number; left: number } | null>(null);
+
+  if (userId) return null;
 
   return (
     <span
       className="relative inline-flex shrink-0 text-muted"
-      title={explanation}
       onMouseEnter={(event) => {
         const rect = event.currentTarget.getBoundingClientRect();
         setTip({ top: rect.top, left: rect.left + rect.width / 2 });

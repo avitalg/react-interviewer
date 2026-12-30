@@ -15,7 +15,8 @@ const recordSchema = z.object({
 });
 
 const bodySchema = z.object({
-  records: z.array(recordSchema).max(100),
+  // A first sync sends every record at once, so this must stay well above the number of exercises.
+  records: z.array(recordSchema).max(500),
 });
 
 function unauthorized() {

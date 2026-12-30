@@ -1,12 +1,19 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HOME_TOPIC_PREVIEW_LIMIT } from "@/components/home/preview";
 import { OverallProgress, ProgressBar, TopicExercises } from "@/components/home/TopicExercises";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { trackEvent } from "@/lib/analytics";
 import { recordSubmission, saveCode } from "@/lib/progress";
 import { THEME_STORAGE_KEY } from "@/lib/theme-script";
+
+const clerk = vi.hoisted(() => ({ auth: { userId: null as string | null } }));
+vi.mock("@clerk/nextjs", () => ({ useAuth: () => clerk.auth }));
+
+beforeEach(() => {
+  clerk.auth = { userId: null };
+});
 
 const exercises = [
   { id: "a", topic: "state", title: "Counter", difficulty: "Easy" },
@@ -56,6 +63,12 @@ describe("TopicExercises (HOME)", () => {
     expect(screen.getByRole("link", { name: /Counter/ })).not.toHaveAccessibleName(/Sign in for free to open this Hard exercise/);
   });
 
+  it("drops the account mark once signed in", () => {
+    clerk.auth = { userId: "user_1" };
+    renderTopic();
+    expect(screen.queryByText(/Sign in for free/)).not.toBeInTheDocument();
+  });
+
   it("links to each exercise and tracks the click (HOME-007)", async () => {
     renderTopic();
     const link = screen.getByRole("link", { name: /Todo list/ });
@@ -98,7 +111,7 @@ describe("TopicExercises (HOME)", () => {
     expect(screen.queryByRole("link", { name: "All exercises" })).not.toBeInTheDocument();
   });
 
-  it("keeps the full-list link when a topic has five exercises", () => {
+  it("hides the full-list link when all five exercises are already shown", () => {
     const five = [
       ...exercises,
       { id: "d", topic: "state", title: "Fourth", difficulty: "Easy" },
@@ -112,7 +125,7 @@ describe("TopicExercises (HOME)", () => {
         allHref="/topics/state"
       />,
     );
-    expect(screen.getByRole("link", { name: "All exercises" })).toHaveAttribute("href", "/topics/state");
+    expect(screen.queryByRole("link", { name: "All exercises" })).not.toBeInTheDocument();
   });
 
   it("handles an empty topic without NaN (HOME-005)", () => {

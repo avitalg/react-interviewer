@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import type { ClientExercise, FollowingExercise } from "@/exercises/types";
+import { useAccountOwner } from "@/lib/progress";
 import { WorkspaceSkeleton } from "./WorkspaceSkeleton";
 
 // The workspace reads saved code from localStorage on its first render, so it only renders in the browser.
@@ -17,5 +18,7 @@ export function ExerciseLoader({
   exercise: ClientExercise;
   followingExercises: FollowingExercise[];
 }) {
-  return <Workspace key={exercise.id} exercise={exercise} followingExercises={followingExercises} />;
+  // A new key on sign-in or sign-out drops the previous person's code, undo history and feedback.
+  const owner = useAccountOwner();
+  return <Workspace key={`${exercise.id}:${owner}`} exercise={exercise} followingExercises={followingExercises} />;
 }
