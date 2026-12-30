@@ -1,12 +1,25 @@
 import { expect, test } from "@playwright/test";
 import { allExercises } from "../src/exercises/all";
+import { requiresAccount } from "../src/lib/access";
 import { dismissSaveProgressPrompt, editor, referenceSolution, setCode } from "./helpers";
 
 /**
- * Submits the reference solution and the starter code of EVERY exercise through the real UI
+ * Submits the reference solution and the starter code of EVERY open exercise through the real UI
  * (real CodeMirror, real sandbox iframe, real Babel) and checks what the user sees.
+ * Exercises that need an account can't be opened here; `tests/exercises.test.ts` runs their checks.
  */
 for (const exercise of allExercises) {
+  if (requiresAccount(exercise)) {
+    test(`${exercise.id}: asks a logged-out visitor for an account`, async ({ page }) => {
+      await page.goto(`/exercise/${exercise.id}`);
+      await expect(page.getByRole("heading", { level: 1, name: exercise.title })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Create an account" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Submit" })).toHaveCount(0);
+      expect((await page.request.get(`/api/solution/${exercise.id}`)).status()).toBe(401);
+    });
+    continue;
+  }
+
   test(`${exercise.id}: starter fails, reference passes, progress sticks`, async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));

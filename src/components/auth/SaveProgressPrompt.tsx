@@ -1,21 +1,25 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { rememberAuthIntent } from "@/lib/auth-events";
 import { ButtonLink } from "@/components/ui";
 
 export function SaveProgressPrompt({
   exerciseId,
   onClose,
+  fallbackFocusRef,
 }: {
   exerciseId: string;
   onClose: () => void;
+  /** Focused on close when nothing was focused on open (a disabled Submit button drops focus). */
+  fallbackFocusRef: RefObject<HTMLElement | null>;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const next = encodeURIComponent(`/exercise/${exerciseId}`);
 
   useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
+    const active = document.activeElement as HTMLElement | null;
+    const previous = active && active !== document.body ? active : fallbackFocusRef.current;
     panelRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
@@ -25,7 +29,7 @@ export function SaveProgressPrompt({
       document.removeEventListener("keydown", onKeyDown);
       previous?.focus?.();
     };
-  }, [onClose]);
+  }, [onClose, fallbackFocusRef]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onMouseDown={onClose}>

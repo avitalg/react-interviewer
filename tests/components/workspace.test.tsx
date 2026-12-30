@@ -305,6 +305,16 @@ describe("submit and tabs", () => {
     await screen.findByRole("dialog", { name: "Save your progress" });
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog", { name: "Save your progress" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Submit" })).toHaveFocus();
+  });
+
+  it("does not invite when the checks could not run", async () => {
+    clerk.auth = { isLoaded: true, userId: null };
+    evaluateCode.mockRejectedValue(new Error("runner down"));
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    expect(await screen.findByText("runner down", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Save your progress" })).not.toBeInTheDocument();
   });
 
   it("does not invite a signed-in user to save progress after submit", async () => {

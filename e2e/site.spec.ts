@@ -18,6 +18,9 @@ test("home shows at most five exercises per topic and the topic page lists the r
   await expect(page.getByRole("heading", { level: 1, name: "Custom Hooks" })).toBeVisible();
   await expect(page.getByRole("link", { name: /useDebounce/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /useControllableState|Controllable/ })).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Practice React interviews" })).toBeVisible();
 });
 
 test("E2E-010: the theme persists across a reload", async ({ page }) => {

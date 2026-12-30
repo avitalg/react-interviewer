@@ -60,17 +60,12 @@ export async function PUT(request: Request) {
 
   const started = performance.now();
   try {
-    for (const record of parsed.data.records) {
-      if (!getExercise(record.exerciseId)) {
-        return Response.json({ error: "Unknown exercise." }, { status: 404 });
-      }
-      await upsertProgress(userId, {
-        exerciseId: record.exerciseId,
-        solved: record.solved,
-        submissions: record.submissions,
-        lastVerdict: record.lastVerdict ?? null,
-      });
-    }
+    // A browser can still hold IDs of renamed or removed exercises. Skip those and save the rest.
+    const known = parsed.data.records.filter((record) => getExercise(record.exerciseId));
+    await upsertProgress(
+      userId,
+      known.map((record) => ({ ...record, lastVerdict: record.lastVerdict ?? null })),
+    );
     metric("progress.write", 1, { outcome: "success" });
     return Response.json({ ok: true });
   } catch (error) {

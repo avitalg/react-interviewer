@@ -12,6 +12,7 @@ Practice React interview exercises in the browser: write code in a live editor, 
 - **Feedback you can act on** — pass / partial / not-yet per requirement, plus a suggested fix you can apply in one click
 - **Optional AI review** via [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) (Claude by default); checks still run without it
 - **Progress in this browser** — drafts and solved status live in `localStorage`
+- **Accounts** — Easy and Medium exercises are open to everyone; Hard ones need a free account, which also saves solved progress
 
 ## Topics
 
@@ -42,6 +43,20 @@ npm run dev
 Open [http://localhost:3000](http://localhost:3000). The sandbox runtime is built automatically on `npm install`, `npm run dev`, and `npm run build`.
 
 The sitemap is at `/sitemap.xml` and is advertised in `/robots.txt`. Canonical URLs, Open Graph, and the sitemap use `https://www.reactinterviewer.com`. Override with `NEXT_PUBLIC_SITE_URL` only if you need a different origin.
+
+## Accounts and saved progress
+
+Sign-in uses [Clerk](https://clerk.com/docs) and saved progress uses [Neon Postgres](https://neon.com/docs). Put these in `.env.local`:
+
+```bash
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
+CLERK_SECRET_KEY=
+DATABASE_URL=
+```
+
+To route Clerk through this app's own domain, also set `NEXT_PUBLIC_CLERK_PROXY_URL` to its `/__clerk` URL (the proxy is already enabled in `src/proxy.ts`).
+
+The progress table is created on first use. Only solved status, submission count, and last verdict are saved to the account; draft code stays in the browser. Signing out sets the account's progress aside, so the next person on the same browser starts clean.
 
 ## AI reviews
 

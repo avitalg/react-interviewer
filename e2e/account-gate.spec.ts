@@ -22,5 +22,5 @@ test("the home list marks Hard exercises", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Logged in \/ logged out/ })).not.toHaveAccessibleName(
     /Sign in for free to open this Hard exercise/,
   );
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
 });

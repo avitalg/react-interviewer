@@ -771,13 +771,13 @@ export default function App() {
     topic: "forms",
     title: "Multi-step sign-up wizard",
     difficulty: "Hard",
-    solutionExplanation: `Keep the step index and the field values in state. **Next** is blocked until the current step is valid. **Back** returns to the previous step without losing what was typed. The last step reviews the values and submits.`,
+    solutionExplanation: `Keep the step index and the field values in state. **Next** is blocked until the current step is valid, and \`onSubmit\` repeats that check because Enter submits the form too. **Back** returns to the previous step without losing what was typed. Give **Next** and **Create account** different keys, or React reuses one button for both and the click that reaches step 3 also submits.`,
     description: `Build a three-step sign-up wizard: name, email, then a review screen.
 
 The user should be able to go back without losing what they typed, and **Next** should stay disabled until the current step is valid.`,
     requirements: [
       { id: "steps", text: "Show `Step 1 of 3`, `Step 2 of 3`, or `Step 3 of 3` in `data-testid=\"step\"`. Step 1 has a `Name` labelled input. Step 2 has an `Email` labelled input. Step 3 shows `Name: <name>` and `Email: <email>`." },
-      { id: "next", text: "**Next** moves forward. It is `disabled` on step 1 when the name is empty or whitespace, and on step 2 when the email does not contain `@`." },
+      { id: "next", text: "**Next** moves forward. It is `disabled` on step 1 when the name is empty or whitespace, and on step 2 when the email does not contain `@`. Pressing **Enter** must not get past an invalid step." },
       { id: "back", text: "**Back** returns to the previous step and keeps the values already typed. **Back** is not shown on step 1." },
       { id: "submit", text: "On step 3, **Create account** shows `Welcome, <name>` in `data-testid=\"done\"`." },
     ],
@@ -816,7 +816,10 @@ export default function App() {
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        setDone(true);
+        // Pressing Enter submits the form on any step, so each step still has to be valid.
+        if (step === 1 && nameOk) setStep(2);
+        else if (step === 2 && emailOk) setStep(3);
+        else if (step === 3) setDone(true);
       }}
     >
       <p data-testid="step">Step {step} of 3</p>
@@ -842,11 +845,14 @@ export default function App() {
         </button>
       )}
       {step < 3 ? (
-        <button type="button" disabled={step === 1 ? !nameOk : !emailOk} onClick={() => setStep(step + 1)}>
+        <button key="next" type="button" disabled={step === 1 ? !nameOk : !emailOk} onClick={() => setStep(step + 1)}>
           Next
         </button>
       ) : (
-        <button type="submit">Create account</button>
+        // Without keys React reuses the Next button here, and the click that reached step 3 submits the form.
+        <button key="create" type="submit">
+          Create account
+        </button>
       )}
     </form>
   );
@@ -890,6 +896,23 @@ export default function App() {
           t.assert(!next().disabled, "Next should enable for a valid email.");
           await t.click(next());
           t.expect(t.screen.getByTestId("step").textContent?.trim(), "Step after the email").toBe("Step 3 of 3");
+        },
+      },
+      {
+        id: "enter",
+        requirementId: "next",
+        label: "Enter does not skip an invalid step",
+        kind: "runtime",
+        async run(t: TestApi) {
+          await t.render();
+          await t.keyDown(t.screen.getByLabelText("Name"), "Enter");
+          t.assert(!t.screen.queryByTestId("done"), "Pressing Enter on an empty name should not finish the wizard.");
+          t.expect(t.screen.getByTestId("step").textContent?.trim(), "Step after Enter on an empty name").toBe("Step 1 of 3");
+          await t.type(t.screen.getByLabelText("Name"), "Ada");
+          await t.click(t.screen.getByRole("button", { name: "Next" }));
+          await t.keyDown(t.screen.getByLabelText("Email"), "Enter");
+          t.assert(!t.screen.queryByTestId("done"), "Pressing Enter on an empty email should not finish the wizard.");
+          t.expect(t.screen.getByTestId("step").textContent?.trim(), "Step after Enter on an empty email").toBe("Step 2 of 3");
         },
       },
       {

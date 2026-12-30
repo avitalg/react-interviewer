@@ -1,14 +1,16 @@
 "use client";
 
 import {
-  clearProgressExcept,
+  clearStashedProgress,
   listLocalProgress,
   loadProgress,
   readAccountUser,
+  readStashedProgress,
+  stashAccountProgress,
   writeAccountUser,
   writeProgress,
 } from "@/lib/progress";
-import { mergeProgressLists, type AccountProgress } from "@/lib/progress-merge";
+import { mergeProgress, mergeProgressLists, type AccountProgress } from "@/lib/progress-merge";
 
 let signedIn = false;
 
@@ -50,22 +52,46 @@ export async function saveAccountProgress(exerciseId: string) {
   }
 }
 
+function localRecords(): AccountProgress[] {
+  return listLocalProgress().map(({ exerciseId, progress }) => ({ exerciseId, ...progress }));
+}
+
+/**
+ * Make `userId` the owner of this browser's records. Anonymous records join the account;
+ * another account's records are set aside first.
+ */
+function claimLocalProgress(userId: string) {
+  const owner = readAccountUser();
+  if (owner && owner !== userId) stashAccountProgress();
+  writeAccountUser(userId);
+  for (const { exerciseId, progress } of readStashedProgress(userId)) {
+    writeProgress(exerciseId, mergeProgress(loadProgress(exerciseId), progress));
+  }
+  clearStashedProgress(userId);
+}
+
+function differs(record: AccountProgress, saved: AccountProgress | undefined) {
+  return (
+    !saved ||
+    saved.solved !== record.solved ||
+    saved.submissions !== record.submissions ||
+    saved.lastVerdict !== record.lastVerdict
+  );
+}
+
 /**
  * Merge this browser's progress with the account.
  * A different account on the same browser does not inherit the previous person's records.
  */
 export async function syncAccountProgress(userId: string) {
   signedIn = true;
-  const previousUser = readAccountUser();
-  const local =
-    previousUser && previousUser !== userId
-      ? []
-      : listLocalProgress().map(({ exerciseId, progress }) => ({ exerciseId, ...progress }));
+  // Claim before any request, so a failed sync can't leave these records looking anonymous.
+  claimLocalProgress(userId);
   const remote = await readAccount();
-  const merged = mergeProgressLists(local, remote);
-  if (previousUser && previousUser !== userId) {
-    clearProgressExcept(new Set(merged.map((record) => record.exerciseId)));
-  }
+  // Signed out or switched accounts while loading: these results are no longer for this browser's user.
+  if (readAccountUser() !== userId) return;
+  // Read local records after the request, so a submission made while it was in flight is included.
+  const merged = mergeProgressLists(localRecords(), remote);
   for (const record of merged) {
     writeProgress(record.exerciseId, {
       solved: record.solved,
@@ -73,6 +99,7 @@ export async function syncAccountProgress(userId: string) {
       lastVerdict: record.lastVerdict,
     });
   }
-  if (merged.length > 0) await writeAccount(merged);
-  writeAccountUser(userId);
+  const saved = new Map(remote.map((record) => [record.exerciseId, record]));
+  const changed = merged.filter((record) => differs(record, saved.get(record.exerciseId)));
+  if (changed.length > 0) await writeAccount(changed);
 }

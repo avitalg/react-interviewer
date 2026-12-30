@@ -88,7 +88,8 @@ function ErrorDetails({ error }: { error: PreviewError }) {
       </div>
       <p className="font-mono text-sm break-words whitespace-pre-wrap">{error.message}</p>
       {error.frame && (
-        <pre className="overflow-auto rounded-md border border-border bg-surface-2 p-3 font-mono text-xs leading-relaxed">
+        // Focusable so keyboard users can scroll long lines.
+        <pre tabIndex={0} className="overflow-auto rounded-md border border-border bg-surface-2 p-3 font-mono text-xs leading-relaxed">
           {error.frame}
         </pre>
       )}

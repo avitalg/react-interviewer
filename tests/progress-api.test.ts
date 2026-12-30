@@ -58,11 +58,28 @@ describe("/api/progress", () => {
       }),
     );
     expect(res.status).toBe(200);
-    expect(upsertProgress).toHaveBeenCalledWith("user_1", {
-      exerciseId: "state-counter",
-      solved: true,
-      submissions: 2,
-      lastVerdict: "pass",
-    });
+    expect(upsertProgress).toHaveBeenCalledWith("user_1", [
+      { exerciseId: "state-counter", solved: true, submissions: 2, lastVerdict: "pass" },
+    ]);
+  });
+
+  it("saves the known exercises when one ID no longer exists", async () => {
+    authState.userId = "user_1";
+    const record = { solved: true, submissions: 1 };
+    const res = await PUT(
+      new Request("http://localhost/api/progress", {
+        method: "PUT",
+        body: JSON.stringify({
+          records: [
+            { exerciseId: "removed-exercise", ...record },
+            { exerciseId: "state-counter", ...record },
+          ],
+        }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(upsertProgress).toHaveBeenCalledWith("user_1", [
+      { exerciseId: "state-counter", ...record, lastVerdict: null },
+    ]);
   });
 });

@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OverallProgress, TopicExercises } from "@/components/home/TopicExercises";
+import { ButtonLink } from "@/components/ui";
 import { getExerciseSummaries, topics } from "@/exercises";
 import { getTopic } from "@/exercises/topics";
 
@@ -35,14 +35,13 @@ async function Topic({ params }: { params: PageProps<"/topics/[id]">["params"] }
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
-      <p className="text-sm text-muted">
-        <Link href="/" className="hover:text-fg">
-          All topics
-        </Link>
-        <span aria-hidden> / </span>
-        <span>{topic.title}</span>
-      </p>
-      <header className="mt-4 flex flex-col gap-6 border-b border-border pb-8 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-6">
+        <ButtonLink href="/">
+          <span aria-hidden>←</span>
+          Back
+        </ButtonLink>
+      </div>
+      <header className="flex flex-col gap-6 border-b border-border pb-8 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl space-y-3">
           <p className="font-mono text-[11px] text-muted">{String(index + 1).padStart(2, "0")}</p>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{topic.title}</h1>

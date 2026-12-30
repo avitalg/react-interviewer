@@ -95,14 +95,9 @@ export function listLocalProgress(): { exerciseId: string; progress: Progress }[
   return records;
 }
 
-/** Drop progress records that are not in `keep`. Used when a different account signs in. */
-export function clearProgressExcept(keep: Set<string>) {
-  for (const record of listLocalProgress()) {
-    if (!keep.has(record.exerciseId)) write(progressKey(record.exerciseId), null);
-  }
-}
-
+/** The account that owns the progress records in this browser. Unset while they are anonymous. */
 const accountUserKey = "rip:account-user";
+const stashKey = (userId: string) => `rip:stash:${userId}`;
 
 export function readAccountUser(): string | null {
   return read(accountUserKey);
@@ -110,6 +105,33 @@ export function readAccountUser(): string | null {
 
 export function writeAccountUser(userId: string) {
   write(accountUserKey, userId);
+}
+
+/**
+ * Set the owning account's records aside, so whoever uses this browser next starts clean.
+ * They are kept, not deleted: some may not have reached the account yet.
+ */
+export function stashAccountProgress() {
+  const owner = readAccountUser();
+  if (!owner) return;
+  const records = listLocalProgress();
+  write(stashKey(owner), JSON.stringify(records));
+  for (const record of records) write(progressKey(record.exerciseId), null);
+  write(accountUserKey, null);
+}
+
+/** Records set aside for `userId`, if any. */
+export function readStashedProgress(userId: string): { exerciseId: string; progress: Progress }[] {
+  try {
+    const parsed = JSON.parse(read(stashKey(userId)) ?? "[]") as unknown;
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function clearStashedProgress(userId: string) {
+  write(stashKey(userId), null);
 }
 
 export function recordSubmission(id: string, verdict: Verdict) {

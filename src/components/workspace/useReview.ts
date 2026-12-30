@@ -30,8 +30,9 @@ export function useReview(exercise: ClientExercise, aiEnabled: boolean) {
   const [error, setError] = useState<string | null>(null);
   const latest = useRef(0);
 
+  /** `onRecorded` runs as soon as the checks are done and saved, without waiting for the AI review. */
   const submit = useCallback(
-    async (code: string) => {
+    async (code: string, onRecorded?: () => void) => {
       const token = ++latest.current;
       const isCurrent = () => token === latest.current;
       setChecking(true);
@@ -67,6 +68,7 @@ export function useReview(exercise: ClientExercise, aiEnabled: boolean) {
       let current = buildReport(code, evaluation, aiEnabled);
       setReport(current);
       setChecking(false);
+      onRecorded?.();
 
       const update = (next: (report: ReviewReport) => ReviewReport) => {
         if (!isCurrent()) return;
