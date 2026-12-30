@@ -1,6 +1,7 @@
 "use client";
 
 import type { EditorView } from "@codemirror/view";
+import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
@@ -11,6 +12,7 @@ import { toEditorChanges } from "@/lib/fix";
 import { useAiEnabled, useMediaQuery } from "@/lib/hooks";
 import { loadCode, saveCode, useProgress, useStatuses } from "@/lib/progress";
 import { pickSuggestions } from "@/lib/suggestions";
+import { SaveProgressPrompt } from "@/components/auth/SaveProgressPrompt";
 import { ConfirmDialog } from "@/components/Modal";
 import { Button, ButtonLink, DifficultyBadge, StatusPill, cx } from "@/components/ui";
 import { CodeEditor } from "./CodeEditor";
@@ -34,10 +36,15 @@ export function Workspace({
   const [code, setCode] = useState(() => loadCode(exercise.id) ?? exercise.starterCode);
   const [tab, setTab] = useState<Tab>("preview");
   const [confirmReset, setConfirmReset] = useState(false);
+  const [promptGeneration, setPromptGeneration] = useState(0);
+  const [dismissedGeneration, setDismissedGeneration] = useState(0);
   const [justSaved, setJustSaved] = useState(false);
   const viewRef = useRef<EditorView | null>(null);
   const isWide = useMediaQuery("(min-width: 1024px)");
+  const { isLoaded: authLoaded, userId } = useAuth();
   const aiEnabled = useAiEnabled();
+  const savePromptOpen = promptGeneration > dismissedGeneration && authLoaded && !userId;
+  const closeSavePrompt = useCallback(() => setDismissedGeneration(promptGeneration), [promptGeneration]);
   const progress = useProgress(exercise.id);
   const preview = useLivePreview(code, exercise.mockApi);
   const review = useReview(exercise, aiEnabled === true);
@@ -116,10 +123,11 @@ export function Workspace({
     wasChecking.current = review.checking;
   }, [review.checking]);
 
-  const onSubmit = () => {
+  const onSubmit = async () => {
     setTab("feedback");
     trackEvent("submit", { exercise_id: exercise.id });
-    void review.submit(code);
+    await review.submit(code);
+    setPromptGeneration((generation) => generation + 1);
   };
 
   const status = statuses[exercise.id];
@@ -346,6 +354,8 @@ export function Workspace({
           }}
         />
       )}
+
+      {savePromptOpen && <SaveProgressPrompt exerciseId={exercise.id} onClose={closeSavePrompt} />}
     </div>
   );
 }

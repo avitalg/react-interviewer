@@ -59,4 +59,10 @@ describe("authEventProperties", () => {
       authEventProperties({ kind: "sign_up", source: "hard_exercise_gate", exerciseId: "cond-modal" }),
     ).toEqual({ source: "hard_exercise_gate", exercise_id: "cond-modal" });
   });
+
+  it("keeps the submit-prompt source and id", () => {
+    expect(
+      authEventProperties({ kind: "sign_in", source: "submit_prompt", exerciseId: "cond-login" }),
+    ).toEqual({ source: "submit_prompt", exercise_id: "cond-login" });
+  });
 });

@@ -22,7 +22,7 @@ import {
  * Auth funnel events:
  *  - `sign_in_start` / `sign_up_start`: the Clerk sign-in or sign-up page is shown.
  *  - `sign_in` / `sign_up`: a new session was created (completed sign-in or registration).
- * `source` is `header`, `hard_exercise_gate`, or `page`. Hard-exercise visits also send `exercise_id`.
+ * `source` is `header`, `hard_exercise_gate`, `submit_prompt`, or `page`. Exercise-driven visits also send `exercise_id`.
  */
 export function AuthEvents() {
   const pathname = usePathname();

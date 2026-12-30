@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { referenceSolution, setCode } from "./helpers";
+import { dismissSaveProgressPrompt, referenceSolution, setCode } from "./helpers";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const ID = "cond-login";
@@ -60,6 +60,7 @@ for (const theme of ["dark", "light"] as const) {
       await page.goto(`/exercise/${ID}`);
       await page.getByRole("button", { name: "Submit" }).click();
       await expect(page.getByRole("tab", { name: /Feedback/ })).toContainText(/Not yet|Partially/, { timeout: 30_000 });
+      await dismissSaveProgressPrompt(page);
       await page.getByRole("tab", { name: /Solution/ }).click();
       await expect(page.getByTestId("output")).toBeVisible();
       expect(await scan(page)).toEqual([]);

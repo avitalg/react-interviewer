@@ -1,5 +1,7 @@
 export type AuthKind = "sign_in" | "sign_up";
-export type AuthSource = "header" | "hard_exercise_gate" | "page";
+export type AuthSource = "header" | "hard_exercise_gate" | "submit_prompt" | "page";
+
+const AUTH_SOURCES = new Set<AuthSource>(["header", "hard_exercise_gate", "submit_prompt", "page"]);
 
 export interface AuthIntent {
   kind: AuthKind;
@@ -62,7 +64,7 @@ export function readAuthIntent(): AuthIntent | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<AuthIntent>;
     if (parsed.kind !== "sign_in" && parsed.kind !== "sign_up") return null;
-    if (parsed.source !== "header" && parsed.source !== "hard_exercise_gate" && parsed.source !== "page") return null;
+    if (!parsed.source || !AUTH_SOURCES.has(parsed.source)) return null;
     return {
       kind: parsed.kind,
       source: parsed.source,

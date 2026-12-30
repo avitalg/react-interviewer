@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { allExercises } from "../src/exercises/all";
-import { editor, referenceSolution, setCode } from "./helpers";
+import { dismissSaveProgressPrompt, editor, referenceSolution, setCode } from "./helpers";
 
 /**
  * Submits the reference solution and the starter code of EVERY exercise through the real UI
@@ -21,6 +21,7 @@ for (const exercise of allExercises) {
     await expect(feedback).toContainText(/Not yet|Partially correct/, { timeout: 45_000 });
     await expect(feedback).not.toContainText(/Pass$/);
     await expect(page.getByRole("tab", { name: /Solution/ })).not.toContainText("locked");
+    await dismissSaveProgressPrompt(page);
 
     // 2. The reference solution passes and the exercise becomes Solved.
     await setCode(page, await referenceSolution(page, exercise.id));
@@ -28,6 +29,7 @@ for (const exercise of allExercises) {
     await expect(feedback).toContainText("Pass", { timeout: 45_000 });
     await expect(page.getByTestId("output").getByRole("alert")).toHaveCount(0);
     await expect(page.getByText("Solved", { exact: true }).first()).toBeVisible();
+    await dismissSaveProgressPrompt(page);
 
     // 3. Submitting a failing attempt later never un-solves it.
     await page.getByRole("button", { name: "Reset to starter code" }).click();

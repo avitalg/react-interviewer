@@ -18,3 +18,11 @@ export async function referenceSolution(page: Page, id: string): Promise<string>
 }
 
 export const previewFrame = (page: Page) => page.frameLocator('iframe[title="Live preview"]').last();
+
+/** Logged-out submits open a save-progress invite; close it so later clicks can reach the page. */
+export async function dismissSaveProgressPrompt(page: Page) {
+  const dialog = page.getByRole("dialog", { name: "Save your progress" });
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
+}
