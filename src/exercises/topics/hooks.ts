@@ -1073,7 +1073,7 @@ export default function App() {
     topic: "hooks",
     title: "useControllableState",
     difficulty: "Hard",
-    solutionExplanation: `If \`value\` is passed, the hook is controlled: read that prop and call \`onChange\` instead of storing a copy. If \`value\` is \`undefined\`, keep internal state that starts at \`defaultValue\`. Always call \`onChange\` so a parent can listen either way.`,
+    solutionExplanation: `If \`value\` is passed, the hook is controlled: read that prop and call \`onChange\` instead of storing a copy. If \`value\` is \`undefined\`, keep internal state that starts at \`defaultValue\`. Always call \`onChange\` so a parent can listen either way. A ref holds the newest value, so two functional updates in one event build on each other.`,
     description: `Write \`useControllableState({ value, defaultValue, onChange })\`. The same hook should work for a controlled input (the parent owns the value) and an uncontrolled one (the hook owns it).
 
 This is how many component libraries let a field be either controlled or uncontrolled.`,
@@ -1109,16 +1109,26 @@ export default function App() {
   );
 }
 `,
-    referenceSolution: `import { useState } from 'react';
+    referenceSolution: `import { useLayoutEffect, useReducer, useRef, useState } from 'react';
 
 export function useControllableState({ value, defaultValue, onChange }) {
   const [internal, setInternal] = useState(defaultValue);
+  const [, renderAgain] = useReducer((count) => count + 1, 0);
   const isControlled = value !== undefined;
   const current = isControlled ? value : internal;
 
+  // The newest value, so that several updates in one event build on each other.
+  const latest = useRef(current);
+  useLayoutEffect(() => {
+    latest.current = current;
+  });
+
   function setCurrent(next) {
-    const resolved = typeof next === 'function' ? next(current) : next;
-    if (!isControlled) setInternal(resolved);
+    const resolved = typeof next === 'function' ? next(latest.current) : next;
+    latest.current = resolved;
+    // A parent may turn a change down. Rendering again puts latest back to the parent's value.
+    if (isControlled) renderAgain();
+    else setInternal(resolved);
     if (onChange) onChange(resolved);
   }
 

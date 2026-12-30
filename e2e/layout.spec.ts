@@ -6,12 +6,12 @@ test("a long task scrolls inside its panel on a short desktop screen", async ({ 
   const task = page.getByRole("region", { name: "Task details" });
   await expect(task).toBeVisible();
 
-  const { overflow, hiddenBelowPanel } = await task.evaluate((el) => ({
-    overflow: el.scrollHeight - el.clientHeight,
-    hiddenBelowPanel: el.getBoundingClientRect().bottom - el.closest("details")!.getBoundingClientRect().bottom,
-  }));
-  expect(hiddenBelowPanel, "task text clipped by the panel").toBeLessThanOrEqual(1);
-  expect(overflow, "the task should be long enough to need scrolling here").toBeGreaterThan(0);
+  // Scroll the way a user does. Scripted scrolling also moves `overflow: hidden` boxes, which would hide clipping.
+  const lastRequirement = task.getByRole("listitem").last();
+  await expect(lastRequirement, "the task should be too long to fit here").not.toBeInViewport({ ratio: 1 });
+  await task.hover();
+  await page.mouse.wheel(0, 3000);
+  await expect(lastRequirement).toBeInViewport({ ratio: 1 });
 
   const taskBox = await page.locator("details", { has: task }).boundingBox();
   const nextBox = await page.getByRole("region", { name: "Suggested next exercises" }).boundingBox();

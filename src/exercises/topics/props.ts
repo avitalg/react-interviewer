@@ -458,8 +458,8 @@ export default function App() {
         kind: "runtime",
         async run(t: TestApi) {
           await t.render();
-          t.expect(t.screen.$$("strong").map((el) => el.textContent?.trim()), "User rows come from renderItem").toEqual(["Ada", "Grace"]);
-          t.assert(t.screen.queryByText("Keyboard — $50"), "Product rows should come from renderItem.");
+          const rows = t.screen.$$("li").map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim());
+          t.expect(rows, "Rows come from renderItem").toEqual(["Ada", "Grace", "Keyboard — $50", "Mouse — $20"]);
         },
       },
     ],

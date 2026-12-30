@@ -497,12 +497,12 @@ export default function App() {
         kind: "runtime",
         async run(t: TestApi) {
           await t.render();
-          const label = (item: Element) =>
-            [...item.childNodes]
-              .filter((node) => node.nodeType === 3)
-              .map((node) => node.textContent ?? "")
-              .join("")
-              .trim();
+          // The item's own text, however it is wrapped, without its nested list.
+          const label = (item: Element) => {
+            const own = item.cloneNode(true) as Element;
+            own.querySelectorAll("ul").forEach((list) => list.remove());
+            return (own.textContent ?? "").replace(/\s+/g, " ").trim();
+          };
           const folders = t.screen.$$("li").filter((item) => label(item) === "src" || label(item) === "components");
           t.expect(folders.length, "Expected folder items for src and components").toBe(2);
           for (const folder of folders) {
@@ -518,12 +518,12 @@ export default function App() {
         kind: "runtime",
         async run(t: TestApi) {
           await t.render();
-          const label = (item: Element) =>
-            [...item.childNodes]
-              .filter((node) => node.nodeType === 3)
-              .map((node) => node.textContent ?? "")
-              .join("")
-              .trim();
+          // The item's own text, however it is wrapped, without its nested list.
+          const label = (item: Element) => {
+            const own = item.cloneNode(true) as Element;
+            own.querySelectorAll("ul").forEach((list) => list.remove());
+            return (own.textContent ?? "").replace(/\s+/g, " ").trim();
+          };
           for (const name of ["index.js", "Button.jsx", "Card.jsx", "utils.js"]) {
             const file = t.screen.$$("li").find((item) => label(item) === name);
             t.assert(file, `Expected a file item for ${name}.`);
@@ -538,12 +538,12 @@ export default function App() {
         kind: "runtime",
         async run(t: TestApi) {
           await t.render();
-          const label = (item: Element) =>
-            [...item.childNodes]
-              .filter((node) => node.nodeType === 3)
-              .map((node) => node.textContent ?? "")
-              .join("")
-              .trim();
+          // The item's own text, however it is wrapped, without its nested list.
+          const label = (item: Element) => {
+            const own = item.cloneNode(true) as Element;
+            own.querySelectorAll("ul").forEach((list) => list.remove());
+            return (own.textContent ?? "").replace(/\s+/g, " ").trim();
+          };
           const childNames = (folderName: string) => {
             const folder = t.screen.$$("li").find((item) => label(item) === folderName);
             t.assert(folder, `Expected a folder item for ${folderName}.`);
@@ -665,13 +665,12 @@ export default function App() {
         kind: "runtime",
         async run(t: TestApi) {
           await t.render();
-          const label = (item: Element) =>
-            [...item.childNodes]
-              .filter((node) => node.nodeType === 3)
-              .map((node) => node.textContent ?? "")
-              .join("")
-              .replace(/\s+/g, " ")
-              .trim();
+          // The item's own text, however it is wrapped, without its nested list.
+          const label = (item: Element) => {
+            const own = item.cloneNode(true) as Element;
+            own.querySelectorAll("ul").forEach((list) => list.remove());
+            return (own.textContent ?? "").replace(/\s+/g, " ").trim();
+          };
           const labels = t.screen.$$("li").map(label);
           t.expect(labels, "Comment labels").toEqual(["Ada: Hello", "Grace: Hi", "Linus: Welcome", "Alan: Ship it"]);
         },
@@ -683,13 +682,12 @@ export default function App() {
         kind: "runtime",
         async run(t: TestApi) {
           await t.render();
-          const label = (item: Element) =>
-            [...item.childNodes]
-              .filter((node) => node.nodeType === 3)
-              .map((node) => node.textContent ?? "")
-              .join("")
-              .replace(/\s+/g, " ")
-              .trim();
+          // The item's own text, however it is wrapped, without its nested list.
+          const label = (item: Element) => {
+            const own = item.cloneNode(true) as Element;
+            own.querySelectorAll("ul").forEach((list) => list.remove());
+            return (own.textContent ?? "").replace(/\s+/g, " ").trim();
+          };
           const ada = t.screen.$$("li").find((item) => label(item) === "Ada: Hello");
           const alan = t.screen.$$("li").find((item) => label(item) === "Alan: Ship it");
           const linus = t.screen.$$("li").find((item) => label(item) === "Linus: Welcome");
@@ -705,13 +703,12 @@ export default function App() {
         kind: "runtime",
         async run(t: TestApi) {
           await t.render();
-          const label = (item: Element) =>
-            [...item.childNodes]
-              .filter((node) => node.nodeType === 3)
-              .map((node) => node.textContent ?? "")
-              .join("")
-              .replace(/\s+/g, " ")
-              .trim();
+          // The item's own text, however it is wrapped, without its nested list.
+          const label = (item: Element) => {
+            const own = item.cloneNode(true) as Element;
+            own.querySelectorAll("ul").forEach((list) => list.remove());
+            return (own.textContent ?? "").replace(/\s+/g, " ").trim();
+          };
           const childLabels = (parentLabel: string) => {
             const parent = t.screen.$$("li").find((item) => label(item) === parentLabel);
             t.assert(parent, `Expected a comment for ${parentLabel}.`);
