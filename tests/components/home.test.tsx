@@ -63,6 +63,13 @@ describe("TopicExercises (HOME)", () => {
     expect(screen.getByRole("link", { name: /Counter/ })).not.toHaveAccessibleName(/Sign in for free to open this Hard exercise/);
   });
 
+  it("shows no account mark while the account gate is off", () => {
+    vi.stubEnv("NEXT_PUBLIC_HARD_REQUIRES_ACCOUNT", "");
+    renderTopic();
+    expect(screen.queryByText(/Sign in for free/)).not.toBeInTheDocument();
+    vi.unstubAllEnvs();
+  });
+
   it("drops the account mark once signed in", () => {
     clerk.auth = { userId: "user_1" };
     renderTopic();

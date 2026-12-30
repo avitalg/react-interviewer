@@ -13,6 +13,7 @@ export default defineConfig({
   webServer: {
     // AI_GATEWAY_API_KEY is left unset on purpose, so AI is off; specs mock /api/review where needed.
     command: `npm run build && npx next start -p ${PORT}`,
+    env: { NEXT_PUBLIC_HARD_REQUIRES_ACCOUNT: "true" },
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 300_000,

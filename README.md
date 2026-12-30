@@ -12,7 +12,7 @@ Practice React interview exercises in the browser: write code in a live editor, 
 - **Feedback you can act on** — pass / partial / not-yet per requirement, plus a suggested fix you can apply in one click
 - **Optional AI review** via [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) (Claude by default); checks still run without it
 - **Progress in this browser** — drafts and solved status live in `localStorage`
-- **Accounts** — Easy and Medium exercises are open to everyone; Hard ones need a free account, which also saves solved progress
+- **Accounts** — a free account saves solved progress; Hard exercises can be made to require one (see below)
 
 ## Topics
 
@@ -55,6 +55,8 @@ DATABASE_URL=
 ```
 
 To route Clerk through this app's own domain, also set `NEXT_PUBLIC_CLERK_PROXY_URL` to its `/__clerk` URL (the proxy is already enabled in `src/proxy.ts`).
+
+All exercises are open by default. To require an account for Hard ones (lock icon, sign-in screen, and API check), set `NEXT_PUBLIC_HARD_REQUIRES_ACCOUNT=true` and rebuild.
 
 The progress table is created on first use. Only solved status, submission count, and last verdict are saved to the account; draft code stays in the browser. Signing out sets the account's progress and drafts aside, so the next person on the same browser starts clean; signing back in restores them, replacing anything typed for the same exercise while signed out.
 
