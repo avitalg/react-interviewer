@@ -17,6 +17,8 @@ describe("sitemap", () => {
 
     expect(paths).toContain("/");
     expect(paths).toContain("/blog");
+    expect(paths).toContain("/design-system");
+    expect(paths).toContain("/design-system/autocomplete");
     for (const article of articles) {
       expect(paths).toContain(`/blog/${article.slug}`);
     }
@@ -25,7 +27,7 @@ describe("sitemap", () => {
     }
 
     expect(new Set(paths).size).toBe(paths.length);
-    expect(paths).toHaveLength(2 + articles.length + allExercises.length);
+    expect(paths).toHaveLength(4 + articles.length + allExercises.length);
   });
 });
 

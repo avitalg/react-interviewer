@@ -119,3 +119,11 @@ export function Inline({ text }: { text: string }) {
     </>
   );
 }
+
+const fieldBase =
+  "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-fg outline-none placeholder:text-muted transition focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50";
+
+/** Multi-line text field, monospace by default for code-like answers. Override with className. */
+export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
+  return <textarea className={cx(fieldBase, "min-h-28 resize-y font-mono", className)} {...props} />;
+}
